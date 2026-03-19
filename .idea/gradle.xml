@@ -1,9 +1,35 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <project version="4">
+  <component name="GradleMigrationSettings" migrationVersion="1" />
   <component name="GradleSettings">
     <option name="linkedExternalProjectsSettings">
       <GradleProjectSettings>
         <option name="externalProjectPath" value="$PROJECT_DIR$/ecco-master" />
+        <option name="modules">
+          <set>
+            <option value="$PROJECT_DIR$/ecco-master" />
+            <option value="$PROJECT_DIR$/ecco-master/adapter/c" />
+            <option value="$PROJECT_DIR$/ecco-master/adapter/challenge" />
+            <option value="$PROJECT_DIR$/ecco-master/adapter/cpp" />
+            <option value="$PROJECT_DIR$/ecco-master/adapter/ds" />
+            <option value="$PROJECT_DIR$/ecco-master/adapter/file" />
+            <option value="$PROJECT_DIR$/ecco-master/adapter/golang" />
+            <option value="$PROJECT_DIR$/ecco-master/adapter/image" />
+            <option value="$PROJECT_DIR$/ecco-master/adapter/java" />
+            <option value="$PROJECT_DIR$/ecco-master/adapter/python" />
+            <option value="$PROJECT_DIR$/ecco-master/adapter/runtime" />
+            <option value="$PROJECT_DIR$/ecco-master/adapter/text" />
+            <option value="$PROJECT_DIR$/ecco-master/base" />
+            <option value="$PROJECT_DIR$/ecco-master/cli" />
+            <option value="$PROJECT_DIR$/ecco-master/experiment" />
+            <option value="$PROJECT_DIR$/ecco-master/gui" />
+            <option value="$PROJECT_DIR$/ecco-master/logic" />
+            <option value="$PROJECT_DIR$/ecco-master/rest" />
+            <option value="$PROJECT_DIR$/ecco-master/service" />
+            <option value="$PROJECT_DIR$/ecco-master/util" />
+            <option value="$PROJECT_DIR$/ecco-master/web" />
+          </set>
+        </option>
       </GradleProjectSettings>
     </option>
   </component>

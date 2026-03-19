@@ -4,30 +4,30 @@
   <component name="GradleSettings">
     <option name="linkedExternalProjectsSettings">
       <GradleProjectSettings>
-        <option name="externalProjectPath" value="$PROJECT_DIR$/ecco-master" />
+        <option name="externalProjectPath" value="$PROJECT_DIR$" />
         <option name="modules">
           <set>
-            <option value="$PROJECT_DIR$/ecco-master" />
-            <option value="$PROJECT_DIR$/ecco-master/adapter/c" />
-            <option value="$PROJECT_DIR$/ecco-master/adapter/challenge" />
-            <option value="$PROJECT_DIR$/ecco-master/adapter/cpp" />
-            <option value="$PROJECT_DIR$/ecco-master/adapter/ds" />
-            <option value="$PROJECT_DIR$/ecco-master/adapter/file" />
-            <option value="$PROJECT_DIR$/ecco-master/adapter/golang" />
-            <option value="$PROJECT_DIR$/ecco-master/adapter/image" />
-            <option value="$PROJECT_DIR$/ecco-master/adapter/java" />
-            <option value="$PROJECT_DIR$/ecco-master/adapter/python" />
-            <option value="$PROJECT_DIR$/ecco-master/adapter/runtime" />
-            <option value="$PROJECT_DIR$/ecco-master/adapter/text" />
-            <option value="$PROJECT_DIR$/ecco-master/base" />
-            <option value="$PROJECT_DIR$/ecco-master/cli" />
-            <option value="$PROJECT_DIR$/ecco-master/experiment" />
-            <option value="$PROJECT_DIR$/ecco-master/gui" />
-            <option value="$PROJECT_DIR$/ecco-master/logic" />
-            <option value="$PROJECT_DIR$/ecco-master/rest" />
-            <option value="$PROJECT_DIR$/ecco-master/service" />
-            <option value="$PROJECT_DIR$/ecco-master/util" />
-            <option value="$PROJECT_DIR$/ecco-master/web" />
+            <option value="$PROJECT_DIR$" />
+            <option value="$PROJECT_DIR$/adapter/c" />
+            <option value="$PROJECT_DIR$/adapter/challenge" />
+            <option value="$PROJECT_DIR$/adapter/cpp" />
+            <option value="$PROJECT_DIR$/adapter/ds" />
+            <option value="$PROJECT_DIR$/adapter/file" />
+            <option value="$PROJECT_DIR$/adapter/golang" />
+            <option value="$PROJECT_DIR$/adapter/image" />
+            <option value="$PROJECT_DIR$/adapter/java" />
+            <option value="$PROJECT_DIR$/adapter/python" />
+            <option value="$PROJECT_DIR$/adapter/runtime" />
+            <option value="$PROJECT_DIR$/adapter/text" />
+            <option value="$PROJECT_DIR$/base" />
+            <option value="$PROJECT_DIR$/cli" />
+            <option value="$PROJECT_DIR$/experiment" />
+            <option value="$PROJECT_DIR$/gui" />
+            <option value="$PROJECT_DIR$/logic" />
+            <option value="$PROJECT_DIR$/rest" />
+            <option value="$PROJECT_DIR$/service" />
+            <option value="$PROJECT_DIR$/util" />
+            <option value="$PROJECT_DIR$/web" />
           </set>
         </option>
       </GradleProjectSettings>

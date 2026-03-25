@@ -1,31 +1,36 @@
 package at.jku.isse.ecco.adapter.ds.util;
 
+import at.jku.isse.designspace.core.foundation.Cardinality;
 import at.jku.isse.designspace.variant.dto.*;
 import at.jku.isse.ecco.adapter.ds.artifacts.*;
 import at.jku.isse.ecco.artifact.Artifact;
 import at.jku.isse.ecco.dao.EntityFactory;
 import at.jku.isse.ecco.tree.Node;
 
+import java.util.HashMap;
 import java.util.Map;
 
 public class DsNodeFactory {
 
     private final EntityFactory entityFactory;
+    private final Map<Long, String> idToNameMap = new HashMap<>();
 
     public DsNodeFactory(EntityFactory entityFactory){
         this.entityFactory = entityFactory;
     }
 
-    public Node.Op createFolderNode(FolderDto folderDto){
-        FolderArtifactData folderArtifactData = new FolderArtifactData(folderDto);
-        Artifact.Op<FolderArtifactData> folderArtifact = this.entityFactory.createArtifact(folderArtifactData);
-        Node.Op folderNode = this.entityFactory.createNode(folderArtifact);
-
-        for (InstanceTypeDto instanceTypeDto : folderDto.getInstanceTypeDtos()) {
-            Node.Op instanceTypeNode = this.createInstanceTypeNode(instanceTypeDto);
-            folderNode.addChild(instanceTypeNode);
+    public void setupIdToNameMap(FolderDto folderDto) {
+        idToNameMap.clear();
+        if (folderDto.getInstanceTypeDtos() != null) {
+            for (InstanceTypeDto typeDto : folderDto.getInstanceTypeDtos()) {
+                if (typeDto.getInstanceDtos() != null) {
+                    for (InstanceDto instDto : typeDto.getInstanceDtos()) {
+                        idToNameMap.put(instDto.getId(), instDto.getName());
+                        System.out.println("[ADAPTER DEBUG] Factory cached ID mapping: " + instDto.getId() + " -> " + instDto.getName());
+                    }
+                }
+            }
         }
-        return folderNode;
     }
 
     public Node.Op createInstanceTypeNode(InstanceTypeDto instanceTypeDto){
@@ -57,7 +62,8 @@ public class DsNodeFactory {
         Artifact.Op<PropertyArtifactData> propertyArtifact = this.entityFactory.createArtifact(propertyArtifactData);
 
         Node.Op propertyNode;
-        if (propertyDto instanceof ListPropertyDto) {
+        if (propertyDto instanceof ListPropertyDto || propertyDto.getCardinality() == Cardinality.LIST) {
+            System.out.println("[ADAPTER DEBUG] Creating ORDERED node for property: " + propertyDto.getName());
             propertyNode = this.entityFactory.createOrderedNode(propertyArtifact);
         } else {
             propertyNode = this.entityFactory.createNode(propertyArtifact);
@@ -106,9 +112,21 @@ public class DsNodeFactory {
 
     private ValueArtifactData createValueArtifactData(ValueDto<?> valueDto){
         if (valueDto instanceof ReferenceValueDto referenceValueDto){
+            String name = referenceValueDto.getInstanceName();
+            if ((name == null || name.isEmpty()) && idToNameMap.containsKey(referenceValueDto.getValue())) {
+                name = idToNameMap.get(referenceValueDto.getValue());
+                return new ReferenceValueArtifactData(new ReferenceValueDto(referenceValueDto.getValue(), name));
+            }
             return new ReferenceValueArtifactData(referenceValueDto);
 
         } else if (valueDto instanceof SimpleValueDto<?> simpleValueDto){
+            Object val = simpleValueDto.getValue();
+            if (val instanceof Number) {
+                long possibleId = ((Number) val).longValue();
+                if (idToNameMap.containsKey(possibleId)) {
+                    return new ReferenceValueArtifactData(new ReferenceValueDto(possibleId, idToNameMap.get(possibleId)));
+                }
+            }
             return new SimpleValueArtifactData(simpleValueDto);
 
         } else {

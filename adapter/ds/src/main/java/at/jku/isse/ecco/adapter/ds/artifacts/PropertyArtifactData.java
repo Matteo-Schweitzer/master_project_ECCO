@@ -12,7 +12,7 @@ public class PropertyArtifactData implements ArtifactData {
 
     private final Cardinality cardinality;
     private final String name;
-    
+
     public PropertyArtifactData(PropertyDto propertyDto){
         this.name = propertyDto.getName();
         this.cardinality = propertyDto.getCardinality();
@@ -28,19 +28,16 @@ public class PropertyArtifactData implements ArtifactData {
 
     @Override
     public int hashCode() {
-        return Objects.hash(this.name, this.cardinality);
+        return Objects.hash(this.name);
     }
 
     @Override
     public boolean equals(Object obj) {
-        if (this == obj)
-            return true;
-        if (obj == null)
-            return false;
-        if (getClass() != obj.getClass())
-            return false;
+        if (this == obj) return true;
+        if (obj == null) return false;
+        if (!(obj instanceof PropertyArtifactData)) return false;
+
         PropertyArtifactData other = (PropertyArtifactData) obj;
-        return (Objects.equals(this.name, other.name) && Objects.equals(this.cardinality, other.cardinality));
+        return Objects.equals(this.name, other.name);
     }
-    
 }

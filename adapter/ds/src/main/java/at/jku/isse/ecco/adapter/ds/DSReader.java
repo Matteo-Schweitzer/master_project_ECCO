@@ -88,6 +88,8 @@ public class DSReader implements ArtifactReader<Path, Set<Node.Op>> {
 		FolderDto folderDto = gson.fromJson(folderJson, FolderDto.class);
 		folderDto.setName("root");
 
+		this.dsNodeFactory.setupIdToNameMap(folderDto);
+
 		for (InstanceTypeDto instanceTypeDto : folderDto.getInstanceTypeDtos()){
 			pluginNode.addChild(this.dsNodeFactory.createInstanceTypeNode(instanceTypeDto));
 		}

@@ -11,6 +11,7 @@ import java.util.*;
 public class DsDtoFactory {
 
     public static List<Map<String, Object>> currentConflicts = new ArrayList<>();
+    public static Set<String> presentedConflicts = new HashSet<>();
 
     public static FolderDto createFolderDto(Node folderNode){
         currentConflicts.clear();
@@ -28,11 +29,14 @@ public class DsDtoFactory {
         assert(instanceTypeNode.getArtifact().getData() instanceof InstanceTypeArtifactData);
         InstanceTypeArtifactData instanceTypeArtifactData = (InstanceTypeArtifactData) instanceTypeNode.getArtifact().getData();
 
-        List<InstanceDto> instanceDtos = new LinkedList<>();
+        Map<String, InstanceDto> uniqueInstances = new LinkedHashMap<>();
         for (Node instanceNode : instanceTypeNode.getChildren()){
-            instanceDtos.add(createInstanceDto(instanceNode));
+            InstanceDto dto = createInstanceDto(instanceNode);
+            if (!uniqueInstances.containsKey(dto.getName())) {
+                uniqueInstances.put(dto.getName(), dto);
+            }
         }
-        return new InstanceTypeDto(instanceTypeArtifactData.getId(), instanceTypeArtifactData.getName(), instanceDtos);
+        return new InstanceTypeDto(instanceTypeArtifactData.getId(), instanceTypeArtifactData.getName(), new ArrayList<>(uniqueInstances.values()));
     }
 
     public static InstanceDto createInstanceDto(Node instanceNode){
@@ -106,18 +110,22 @@ public class DsDtoFactory {
 
     private static Object extractRawValue(ValueDto dto) {
         if (dto instanceof SimpleValueDto) return ((SimpleValueDto<?>) dto).getValue();
-        if (dto instanceof ReferenceValueDto) return ((ReferenceValueDto) dto).getValue();
+        if (dto instanceof ReferenceValueDto) {
+            String name = ((ReferenceValueDto) dto).getInstanceName();
+            return name != null ? name : ((ReferenceValueDto) dto).getValue();
+        }
         return null;
     }
 
     public static ListPropertyDto createListPropertyDto(Node listPropertyNode, PropertyArtifactData propertyArtifactData, String instanceName){
         List<ValueDto> valueDtoList = new LinkedList<>();
-        Map<String, List<Object>> variantValues = new LinkedHashMap<>();
+        Set<String> involvedVariants = new HashSet<>();
+        Map<String, List<Object>> variantToValuesMap = new LinkedHashMap<>();
+
+        System.out.println("[ADAPTER DEBUG] Analyzing ECCO List Property: " + instanceName + "." + propertyArtifactData.getName());
 
         for (Node valueNode : listPropertyNode.getChildren()){
             ValueDto vDto = createValueDto(valueNode.getArtifact().getData());
-            Object rawValue = vDto.getValue();
-
             valueDtoList.add(vDto);
 
             String variantName = "Base/Trunk";
@@ -130,21 +138,38 @@ public class DsDtoFactory {
                     }
                 }
             }
+            involvedVariants.add(variantName);
 
-            variantValues.computeIfAbsent(variantName, k -> new ArrayList<>()).add(rawValue);
+            Object raw = extractRawValue(vDto);
+            variantToValuesMap.computeIfAbsent(variantName, k -> new ArrayList<>()).add(raw);
         }
 
-        long nonBaseVariants = variantValues.keySet().stream()
+        long nonBaseVariants = involvedVariants.stream()
                 .filter(k -> !k.equals("Base/Trunk") && !k.equals("Trunk") && !k.isEmpty() && !k.equals("null"))
                 .count();
 
         if (nonBaseVariants > 1) {
-            Map<String, Object> conflict = new HashMap<>();
-            conflict.put("instanceName", instanceName);
-            conflict.put("propertyName", propertyArtifactData.getName());
-            conflict.put("type", "list");
-            conflict.put("variants", variantValues);
-            currentConflicts.add(conflict);
+            List<String> itemNames = new ArrayList<>();
+            for (ValueDto vDto : valueDtoList) {
+                Object raw = extractRawValue(vDto);
+                if (raw != null) itemNames.add(raw.toString());
+            }
+            Collections.sort(itemNames);
+            String conflictSignature = instanceName + "." + propertyArtifactData.getName() + "-" + itemNames.toString();
+
+            if (!presentedConflicts.contains(conflictSignature)) {
+                System.out.println("[ADAPTER DEBUG] MULTI-WAY SEQUENCE DETECTED. Prompting User...");
+                Map<String, Object> conflict = new HashMap<>();
+                conflict.put("instanceName", instanceName);
+                conflict.put("propertyName", propertyArtifactData.getName());
+                conflict.put("type", "list");
+                conflict.put("variants", variantToValuesMap);
+                currentConflicts.add(conflict);
+
+                presentedConflicts.add(conflictSignature);
+            } else {
+                System.out.println("[ADAPTER DEBUG] Sequence already taught to ECCO (" + conflictSignature + "). Bypassing dialog.");
+            }
         }
 
         return new ListPropertyDto(propertyArtifactData.getName(), valueDtoList);
@@ -189,6 +214,6 @@ public class DsDtoFactory {
     }
 
     public static ReferenceValueDto createReferenceValueDto(ReferenceValueArtifactData referenceValueArtifactData){
-        return new ReferenceValueDto(referenceValueArtifactData.getReferencedId());
+        return new ReferenceValueDto(referenceValueArtifactData.getId(), referenceValueArtifactData.getInstanceName());
     }
 }

@@ -8,7 +8,7 @@ import java.util.Objects;
 @Getter
 public class SimpleValueArtifactData<T> implements ValueArtifactData {
 
-        private final T value;
+    private final T value;
 
     public SimpleValueArtifactData(SimpleValueDto<T> simpleValueDto) {
         this.value = simpleValueDto.getValue();
@@ -16,13 +16,16 @@ public class SimpleValueArtifactData<T> implements ValueArtifactData {
 
     @Override
     public String toString() {
-        return "<SimpleValueArtifactData<"+ this.value.getClass() + ">{" +
+        return "<SimpleValueArtifactData<"+ (this.value != null ? this.value.getClass() : "null") + ">{" +
                 "value = " + this.value +
                 "}>";
     }
 
     @Override
     public int hashCode() {
+        if (this.value instanceof Number) {
+            return Double.valueOf(((Number) this.value).doubleValue()).hashCode();
+        }
         return Objects.hash(this.value);
     }
 
@@ -36,6 +39,11 @@ public class SimpleValueArtifactData<T> implements ValueArtifactData {
             return false;
 
         SimpleValueArtifactData other = (SimpleValueArtifactData) obj;
+
+        if (this.value instanceof Number && other.value instanceof Number) {
+            return Double.compare(((Number) this.value).doubleValue(), ((Number) other.value).doubleValue()) == 0;
+        }
+
         return (Objects.equals(this.value, other.value));
     }
 }

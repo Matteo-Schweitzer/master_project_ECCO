@@ -60,7 +60,7 @@ public class DSFileWriter implements ArtifactWriter<Set<Node>, Path> {
 
             for (Node instanceTypeNode : instanceTypeNodes) {
                 try {
-                    instanceTypeDtos.add(DsDtoFactory.createIntanceTypeDto(instanceTypeNode));
+                    instanceTypeDtos.add(DsDtoFactory.createInstanceTypeDto(instanceTypeNode));
                 } catch (Throwable e) {
                     System.err.println("Warning: Failed to parse ECCO node: " + e.getMessage());
                 }

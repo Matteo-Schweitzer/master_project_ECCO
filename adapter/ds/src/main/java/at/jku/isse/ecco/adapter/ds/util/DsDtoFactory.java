@@ -20,12 +20,12 @@ public class DsDtoFactory {
 
         Set<InstanceTypeDto> instanceTypeDtos = new HashSet<>();
         for (Node instanceTypeNode : folderNode.getChildren()){
-            instanceTypeDtos.add(createIntanceTypeDto(instanceTypeNode));
+            instanceTypeDtos.add(createInstanceTypeDto(instanceTypeNode));
         }
         return new FolderDto(folderArtifactData.getName(), instanceTypeDtos, new ArrayList<>());
     }
 
-    public static InstanceTypeDto createIntanceTypeDto(Node instanceTypeNode){
+    public static InstanceTypeDto createInstanceTypeDto(Node instanceTypeNode){
         assert(instanceTypeNode.getArtifact().getData() instanceof InstanceTypeArtifactData);
         InstanceTypeArtifactData instanceTypeArtifactData = (InstanceTypeArtifactData) instanceTypeNode.getArtifact().getData();
 

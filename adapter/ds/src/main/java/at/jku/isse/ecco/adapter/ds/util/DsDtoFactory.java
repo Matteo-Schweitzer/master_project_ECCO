@@ -73,37 +73,88 @@ public class DsDtoFactory {
         ValueDto valueDto = null;
 
         if (children.size() > 0){
-            valueDto = createValueDto(children.get(0).getArtifact() != null ? children.get(0).getArtifact().getData() : null);
+            // Default to first child
+            Node selectedChild = children.get(0);
 
             if (children.size() > 1) {
-                Map<String, Object> conflict = new HashMap<>();
-                conflict.put("instanceName", instanceName);
-                conflict.put("propertyName", propertyArtifactData.getName());
-                conflict.put("type", "single");
-
-                Map<String, Object> variantValues = new LinkedHashMap<>();
-                for (int i = 0; i < children.size(); i++) {
-                    Node childNode = children.get(i);
-                    ValueDto childDto = createValueDto(childNode.getArtifact() != null ? childNode.getArtifact().getData() : null);
-
-                    String variantName = "Variant " + (i + 1);
-                    if (childNode instanceof Node.Op) {
-                        Node.Op opNode = (Node.Op) childNode;
-
+                int maxTraceLength = -1;
+                List<Node> maxTraceNodes = new ArrayList<>();
+                
+                for (Node child : children) {
+                    int length = 0;
+                    if (child instanceof Node.Op) {
+                        Node.Op opNode = (Node.Op) child;
                         if (opNode.getFeatureTrace() != null) {
                             String trace = opNode.getFeatureTrace().toString();
                             if (trace != null && !trace.trim().isEmpty()) {
-                                variantName = trace;
+                                length = trace.split(",").length;
                             }
                         }
                     }
-
-                    variantValues.put(variantName, extractRawValue(childDto));
+                    
+                    if (length > maxTraceLength) {
+                        maxTraceLength = length;
+                        maxTraceNodes.clear();
+                        maxTraceNodes.add(child);
+                    } else if (length == maxTraceLength) {
+                        maxTraceNodes.add(child);
+                    }
                 }
 
-                conflict.put("variants", variantValues);
-                currentConflicts.add(conflict);
+                if (maxTraceNodes.size() == 1 && maxTraceLength > 1) {
+                    selectedChild = maxTraceNodes.get(0);
+                    System.out.println("[ADAPTER DEBUG] Auto-resolving Single Property conflict using interaction trace of length " + maxTraceLength);
+                } else {
+                    selectedChild = maxTraceNodes.get(0);
+
+                    List<String> itemNames = new ArrayList<>();
+                    for (Node childNode : children) {
+                        ValueDto childDto = createValueDto(childNode.getArtifact() != null ? childNode.getArtifact().getData() : null);
+                        Object raw = extractRawValue(childDto);
+                        if (raw != null) itemNames.add(raw.toString());
+                    }
+                    Collections.sort(itemNames);
+                    String conflictSignature = instanceName + "." + propertyArtifactData.getName() + "-single-" + itemNames.toString();
+
+                    java.util.prefs.Preferences prefs = java.util.prefs.Preferences.userNodeForPackage(DsDtoFactory.class);
+                    String safeKey = java.util.UUID.nameUUIDFromBytes(conflictSignature.getBytes(java.nio.charset.StandardCharsets.UTF_8)).toString();
+
+                    if (!prefs.getBoolean(safeKey, false)) {
+                        Map<String, Object> conflict = new HashMap<>();
+                        conflict.put("instanceName", instanceName);
+                        conflict.put("propertyName", propertyArtifactData.getName());
+                        conflict.put("type", "single");
+
+                        Map<String, Object> variantValues = new LinkedHashMap<>();
+                        for (int i = 0; i < children.size(); i++) {
+                            Node childNode = children.get(i);
+                            ValueDto childDto = createValueDto(childNode.getArtifact() != null ? childNode.getArtifact().getData() : null);
+
+                            String variantName = "Variant " + (i + 1);
+                            if (childNode instanceof Node.Op) {
+                                Node.Op opNode = (Node.Op) childNode;
+
+                                if (opNode.getFeatureTrace() != null) {
+                                    String trace = opNode.getFeatureTrace().toString();
+                                    if (trace != null && !trace.trim().isEmpty()) {
+                                        variantName = trace;
+                                    }
+                                }
+                            }
+
+                            variantValues.put(variantName, extractRawValue(childDto));
+                        }
+
+                        conflict.put("variants", variantValues);
+                        currentConflicts.add(conflict);
+                        prefs.putBoolean(safeKey, true);
+                    } else {
+                        System.out.println("[ADAPTER DEBUG] Single Property conflict already taught to ECCO (" + conflictSignature + "). Bypassing dialog.");
+                    }
+                }
             }
+            
+            valueDto = createValueDto(selectedChild.getArtifact() != null ? selectedChild.getArtifact().getData() : null);
         }
         return new SinglePropertyDto(propertyArtifactData.getName(), valueDto);
     }
@@ -126,7 +177,18 @@ public class DsDtoFactory {
 
         for (Node valueNode : listPropertyNode.getChildren()){
             ValueDto vDto = createValueDto(valueNode.getArtifact().getData());
-            valueDtoList.add(vDto);
+            Object raw = extractRawValue(vDto);
+            
+            boolean exists = false;
+            for (ValueDto existing : valueDtoList) {
+                if (Objects.equals(extractRawValue(existing), raw)) {
+                    exists = true;
+                    break;
+                }
+            }
+            if (!exists) {
+                valueDtoList.add(vDto);
+            }
 
             String variantName = "Base/Trunk";
             if (valueNode instanceof Node.Op) {
@@ -140,8 +202,10 @@ public class DsDtoFactory {
             }
             involvedVariants.add(variantName);
 
-            Object raw = extractRawValue(vDto);
-            variantToValuesMap.computeIfAbsent(variantName, k -> new ArrayList<>()).add(raw);
+            List<Object> variantList = variantToValuesMap.computeIfAbsent(variantName, k -> new ArrayList<>());
+            if (raw != null && !variantList.contains(raw)) {
+                variantList.add(raw);
+            }
         }
 
         long nonBaseVariants = involvedVariants.stream()
@@ -157,7 +221,10 @@ public class DsDtoFactory {
             Collections.sort(itemNames);
             String conflictSignature = instanceName + "." + propertyArtifactData.getName() + "-" + itemNames.toString();
 
-            if (!presentedConflicts.contains(conflictSignature)) {
+            java.util.prefs.Preferences prefs = java.util.prefs.Preferences.userNodeForPackage(DsDtoFactory.class);
+            String safeKey = java.util.UUID.nameUUIDFromBytes(conflictSignature.getBytes(java.nio.charset.StandardCharsets.UTF_8)).toString();
+
+            if (!prefs.getBoolean(safeKey, false)) {
                 System.out.println("[ADAPTER DEBUG] MULTI-WAY SEQUENCE DETECTED. Prompting User...");
                 Map<String, Object> conflict = new HashMap<>();
                 conflict.put("instanceName", instanceName);
@@ -166,7 +233,7 @@ public class DsDtoFactory {
                 conflict.put("variants", variantToValuesMap);
                 currentConflicts.add(conflict);
 
-                presentedConflicts.add(conflictSignature);
+                prefs.putBoolean(safeKey, true);
             } else {
                 System.out.println("[ADAPTER DEBUG] Sequence already taught to ECCO (" + conflictSignature + "). Bypassing dialog.");
             }

@@ -73,99 +73,44 @@ public class DsDtoFactory {
         ValueDto valueDto = null;
 
         if (children.size() > 0){
-            // Default to first child
             Node selectedChild = children.get(0);
 
             if (children.size() > 1) {
-                int maxTraceLength = -1;
-                List<Node> maxTraceNodes = new ArrayList<>();
-                
-                for (Node child : children) {
-                    int length = 0;
-                    if (child instanceof Node.Op) {
-                        Node.Op opNode = (Node.Op) child;
+                Map<String, Object> conflict = new HashMap<>();
+                conflict.put("instanceName", instanceName);
+                conflict.put("propertyName", propertyArtifactData.getName());
+                conflict.put("type", "single");
+
+                Map<String, Object> variantValues = new LinkedHashMap<>();
+                for (int i = 0; i < children.size(); i++) {
+                    Node childNode = children.get(i);
+                    ValueDto childDto = createValueDto(childNode.getArtifact() != null ? childNode.getArtifact().getData() : null);
+
+                    String variantName = "Variant " + (i + 1);
+                    if (childNode instanceof Node.Op) {
+                        Node.Op opNode = (Node.Op) childNode;
+
                         if (opNode.getFeatureTrace() != null) {
-                            String trace = opNode.getFeatureTrace().toString();
+                            String trace = opNode.getFeatureTrace().getRetroactiveConditionString();
+                            if (trace == null || trace.isEmpty()) {
+                                trace = opNode.getFeatureTrace().getProactiveConditionString();
+                            }
                             if (trace != null && !trace.trim().isEmpty()) {
-                                length = trace.split(",").length;
+                                variantName = trace;
                             }
                         }
                     }
-                    
-                    if (length > maxTraceLength) {
-                        maxTraceLength = length;
-                        maxTraceNodes.clear();
-                        maxTraceNodes.add(child);
-                    } else if (length == maxTraceLength) {
-                        maxTraceNodes.add(child);
-                    }
+
+                    variantValues.put(variantName, extractRawValue(childDto));
                 }
 
-                if (maxTraceNodes.size() == 1 && maxTraceLength > 1) {
-                    selectedChild = maxTraceNodes.get(0);
-                    System.out.println("[ADAPTER DEBUG] Auto-resolving Single Property conflict using interaction trace of length " + maxTraceLength);
-                } else {
-                    selectedChild = maxTraceNodes.get(0);
-
-                    List<String> itemNames = new ArrayList<>();
-                    for (Node childNode : children) {
-                        ValueDto childDto = createValueDto(childNode.getArtifact() != null ? childNode.getArtifact().getData() : null);
-                        Object raw = extractRawValue(childDto);
-                        if (raw != null) itemNames.add(raw.toString());
-                    }
-                    Collections.sort(itemNames);
-                    String conflictSignature = instanceName + "." + propertyArtifactData.getName() + "-single-" + itemNames.toString();
-
-                    java.util.prefs.Preferences prefs = java.util.prefs.Preferences.userNodeForPackage(DsDtoFactory.class);
-                    String safeKey = java.util.UUID.nameUUIDFromBytes(conflictSignature.getBytes(java.nio.charset.StandardCharsets.UTF_8)).toString();
-
-                    if (!prefs.getBoolean(safeKey, false)) {
-                        Map<String, Object> conflict = new HashMap<>();
-                        conflict.put("instanceName", instanceName);
-                        conflict.put("propertyName", propertyArtifactData.getName());
-                        conflict.put("type", "single");
-
-                        Map<String, Object> variantValues = new LinkedHashMap<>();
-                        for (int i = 0; i < children.size(); i++) {
-                            Node childNode = children.get(i);
-                            ValueDto childDto = createValueDto(childNode.getArtifact() != null ? childNode.getArtifact().getData() : null);
-
-                            String variantName = "Variant " + (i + 1);
-                            if (childNode instanceof Node.Op) {
-                                Node.Op opNode = (Node.Op) childNode;
-
-                                if (opNode.getFeatureTrace() != null) {
-                                    String trace = opNode.getFeatureTrace().toString();
-                                    if (trace != null && !trace.trim().isEmpty()) {
-                                        variantName = trace;
-                                    }
-                                }
-                            }
-
-                            variantValues.put(variantName, extractRawValue(childDto));
-                        }
-
-                        conflict.put("variants", variantValues);
-                        currentConflicts.add(conflict);
-                        prefs.putBoolean(safeKey, true);
-                    } else {
-                        System.out.println("[ADAPTER DEBUG] Single Property conflict already taught to ECCO (" + conflictSignature + "). Bypassing dialog.");
-                    }
-                }
+                conflict.put("variants", variantValues);
+                currentConflicts.add(conflict);
             }
-            
+
             valueDto = createValueDto(selectedChild.getArtifact() != null ? selectedChild.getArtifact().getData() : null);
         }
         return new SinglePropertyDto(propertyArtifactData.getName(), valueDto);
-    }
-
-    private static Object extractRawValue(ValueDto dto) {
-        if (dto instanceof SimpleValueDto) return ((SimpleValueDto<?>) dto).getValue();
-        if (dto instanceof ReferenceValueDto) {
-            String name = ((ReferenceValueDto) dto).getInstanceName();
-            return name != null ? name : ((ReferenceValueDto) dto).getValue();
-        }
-        return null;
     }
 
     public static ListPropertyDto createListPropertyDto(Node listPropertyNode, PropertyArtifactData propertyArtifactData, String instanceName){
@@ -178,7 +123,7 @@ public class DsDtoFactory {
         for (Node valueNode : listPropertyNode.getChildren()){
             ValueDto vDto = createValueDto(valueNode.getArtifact().getData());
             Object raw = extractRawValue(vDto);
-            
+
             boolean exists = false;
             for (ValueDto existing : valueDtoList) {
                 if (Objects.equals(extractRawValue(existing), raw)) {
@@ -194,7 +139,11 @@ public class DsDtoFactory {
             if (valueNode instanceof Node.Op) {
                 Node.Op opNode = (Node.Op) valueNode;
                 if (opNode.getFeatureTrace() != null) {
-                    String trace = opNode.getFeatureTrace().toString();
+                    String trace = opNode.getFeatureTrace().getRetroactiveConditionString();
+                    if (trace == null || trace.isEmpty()) {
+                        trace = opNode.getFeatureTrace().getProactiveConditionString();
+                    }
+
                     if (trace != null && !trace.trim().isEmpty()) {
                         variantName = trace;
                     }
@@ -213,33 +162,25 @@ public class DsDtoFactory {
                 .count();
 
         if (nonBaseVariants > 1) {
-            List<String> itemNames = new ArrayList<>();
-            for (ValueDto vDto : valueDtoList) {
-                Object raw = extractRawValue(vDto);
-                if (raw != null) itemNames.add(raw.toString());
-            }
-            Collections.sort(itemNames);
-            String conflictSignature = instanceName + "." + propertyArtifactData.getName() + "-" + itemNames.toString();
-
-            java.util.prefs.Preferences prefs = java.util.prefs.Preferences.userNodeForPackage(DsDtoFactory.class);
-            String safeKey = java.util.UUID.nameUUIDFromBytes(conflictSignature.getBytes(java.nio.charset.StandardCharsets.UTF_8)).toString();
-
-            if (!prefs.getBoolean(safeKey, false)) {
-                System.out.println("[ADAPTER DEBUG] MULTI-WAY SEQUENCE DETECTED. Prompting User...");
-                Map<String, Object> conflict = new HashMap<>();
-                conflict.put("instanceName", instanceName);
-                conflict.put("propertyName", propertyArtifactData.getName());
-                conflict.put("type", "list");
-                conflict.put("variants", variantToValuesMap);
-                currentConflicts.add(conflict);
-
-                prefs.putBoolean(safeKey, true);
-            } else {
-                System.out.println("[ADAPTER DEBUG] Sequence already taught to ECCO (" + conflictSignature + "). Bypassing dialog.");
-            }
+            System.out.println("[ADAPTER DEBUG] MULTI-WAY SEQUENCE DETECTED. Reporting to VariantService...");
+            Map<String, Object> conflict = new HashMap<>();
+            conflict.put("instanceName", instanceName);
+            conflict.put("propertyName", propertyArtifactData.getName());
+            conflict.put("type", "list");
+            conflict.put("variants", variantToValuesMap);
+            currentConflicts.add(conflict);
         }
 
         return new ListPropertyDto(propertyArtifactData.getName(), valueDtoList);
+    }
+
+    private static Object extractRawValue(ValueDto dto) {
+        if (dto instanceof SimpleValueDto) return ((SimpleValueDto<?>) dto).getValue();
+        if (dto instanceof ReferenceValueDto) {
+            String name = ((ReferenceValueDto) dto).getInstanceName();
+            return name != null ? name : ((ReferenceValueDto) dto).getValue();
+        }
+        return null;
     }
 
     public static SetPropertyDto createSetPropertyDto(Node setPropertyNode, PropertyArtifactData propertyArtifactData){

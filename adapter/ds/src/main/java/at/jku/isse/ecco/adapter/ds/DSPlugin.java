@@ -5,7 +5,7 @@ import com.google.inject.Module;
 
 public class DSPlugin extends ArtifactPlugin {
 
-	private static final String[] fileTypes = new String[]{"txt", "xml", "tex", "java"};//, "c", "h", "cpp", "hpp"};
+	private static final String[] fileTypes = new String[]{"desp", "json"};
 
 	private at.jku.isse.ecco.adapter.ds.DSModule module = new at.jku.isse.ecco.adapter.ds.DSModule();
 

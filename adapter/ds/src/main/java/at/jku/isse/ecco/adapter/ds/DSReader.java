@@ -4,6 +4,7 @@ import at.jku.isse.designspace.variant.dto.*;
 import at.jku.isse.ecco.adapter.ArtifactReader;
 import at.jku.isse.ecco.adapter.dispatch.PluginArtifactData;
 import at.jku.isse.ecco.adapter.ds.util.DsNodeFactory;
+import at.jku.isse.ecco.adapter.ds.artifacts.SimpleValueArtifactData;
 import at.jku.isse.ecco.artifact.Artifact;
 import at.jku.isse.ecco.dao.EntityFactory;
 import at.jku.isse.ecco.service.listener.ReadListener;
@@ -51,7 +52,7 @@ public class DSReader implements ArtifactReader<Path, Set<Node.Op>> {
 
 	static {
 		prioritizedPatterns = new HashMap<>();
-		prioritizedPatterns.put(1, new String[]{"**.desp"});
+		prioritizedPatterns.put(1, new String[]{"**.desp", "resolutions.json"});
 	}
 
 	@Override
@@ -83,6 +84,28 @@ public class DSReader implements ArtifactReader<Path, Set<Node.Op>> {
 			bytes = Files.readAllBytes(resolvedPath);
 		} catch (IOException e) {
 			throw new RuntimeException(e);
+		}
+
+		if (relativePath.toString().endsWith("resolutions.json")) {
+			String json = new String(bytes);
+			Map<String, String> resolutions = gson.fromJson(json, Map.class);
+
+			if (resolutions != null) {
+				for (Map.Entry<String, String> entry : resolutions.entrySet()) {
+
+					Artifact.Op<SimpleValueArtifactData> keyArtifact = this.entityFactory.createArtifact(
+							new SimpleValueArtifactData(entry.getKey()));
+					Node.Op keyNode = this.entityFactory.createOrderedNode(keyArtifact);
+
+					Artifact.Op<SimpleValueArtifactData> valueArtifact = this.entityFactory.createArtifact(
+							new SimpleValueArtifactData(String.valueOf(entry.getValue())));
+					Node.Op valueNode = this.entityFactory.createOrderedNode(valueArtifact);
+
+					keyNode.addChild(valueNode);
+					pluginNode.addChild(keyNode);
+				}
+			}
+			return pluginNode;
 		}
 		String folderJson = new String(bytes);
 		FolderDto folderDto = gson.fromJson(folderJson, FolderDto.class);

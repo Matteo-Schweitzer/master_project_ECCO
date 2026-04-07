@@ -26,7 +26,6 @@ public class DsNodeFactory {
                 if (typeDto.getInstanceDtos() != null) {
                     for (InstanceDto instDto : typeDto.getInstanceDtos()) {
                         idToNameMap.put(instDto.getId(), instDto.getName());
-                        System.out.println("[ADAPTER DEBUG] Factory cached ID mapping: " + instDto.getId() + " -> " + instDto.getName());
                     }
                 }
             }
@@ -63,7 +62,6 @@ public class DsNodeFactory {
 
         Node.Op propertyNode;
         if (propertyDto instanceof ListPropertyDto || propertyDto.getCardinality() == Cardinality.LIST) {
-            System.out.println("[ADAPTER DEBUG] Creating ORDERED node for property: " + propertyDto.getName());
             propertyNode = this.entityFactory.createOrderedNode(propertyArtifact);
         } else {
             propertyNode = this.entityFactory.createNode(propertyArtifact);

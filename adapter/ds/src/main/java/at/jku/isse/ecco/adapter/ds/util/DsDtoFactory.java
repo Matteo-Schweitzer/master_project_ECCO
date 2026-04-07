@@ -118,7 +118,6 @@ public class DsDtoFactory {
         Set<String> involvedVariants = new HashSet<>();
         Map<String, List<Object>> variantToValuesMap = new LinkedHashMap<>();
 
-        System.out.println("[ADAPTER DEBUG] Analyzing ECCO List Property: " + instanceName + "." + propertyArtifactData.getName());
 
         for (Node valueNode : listPropertyNode.getChildren()){
             ValueDto vDto = createValueDto(valueNode.getArtifact().getData());
@@ -162,7 +161,6 @@ public class DsDtoFactory {
                 .count();
 
         if (nonBaseVariants > 1) {
-            System.out.println("[ADAPTER DEBUG] MULTI-WAY SEQUENCE DETECTED. Reporting to VariantService...");
             Map<String, Object> conflict = new HashMap<>();
             conflict.put("instanceName", instanceName);
             conflict.put("propertyName", propertyArtifactData.getName());

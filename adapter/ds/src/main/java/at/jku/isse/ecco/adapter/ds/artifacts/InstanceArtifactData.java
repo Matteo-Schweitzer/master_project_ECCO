@@ -26,7 +26,7 @@ public class InstanceArtifactData implements ArtifactData {
 
     @Override
     public int hashCode() {
-        return Objects.hash(this.name);
+        return Objects.hash(this.id, this.name);
     }
 
     @Override
@@ -38,7 +38,7 @@ public class InstanceArtifactData implements ArtifactData {
         if (getClass() != obj.getClass())
             return false;
         InstanceArtifactData other = (InstanceArtifactData) obj;
-        return Objects.equals(this.name, other.name);
+        return Objects.equals(this.id, other.id) && Objects.equals(this.name, other.name);
     }
 
 }

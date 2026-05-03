@@ -9,7 +9,7 @@ import java.util.Objects;
 @Getter
 public class FolderArtifactData implements ArtifactData {
 
-    private String name;
+    private final String name;
     public FolderArtifactData(FolderDto folderDto){
         this.name = folderDto.getName();
     }

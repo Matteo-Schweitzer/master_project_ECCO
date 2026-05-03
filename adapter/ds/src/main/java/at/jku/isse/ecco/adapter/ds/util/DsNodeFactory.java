@@ -67,29 +67,33 @@ public class DsNodeFactory {
             propertyNode = this.entityFactory.createNode(propertyArtifact);
         }
 
-        if (propertyDto instanceof SinglePropertyDto singlePropertyDto){
-            ValueDto valueDto = singlePropertyDto.getValueDto();
-            if (valueDto != null) {
-                Node.Op valueNode = this.createValueNode(valueDto);
-                propertyNode.addChild(valueNode);
+        switch (propertyDto) {
+            case SinglePropertyDto singlePropertyDto -> {
+                ValueDto valueDto = singlePropertyDto.getValueDto();
+                if (valueDto != null) {
+                    Node.Op valueNode = this.createValueNode(valueDto);
+                    propertyNode.addChild(valueNode);
+                }
             }
-        } else if (propertyDto instanceof ListPropertyDto listPropertyDto){
-            for (ValueDto<?> valueDto : listPropertyDto.getValueDtoList()) {
-                Node.Op valueNode = this.createValueNode(valueDto);
-                propertyNode.addChild(valueNode);
+            case ListPropertyDto listPropertyDto -> {
+                for (ValueDto<?> valueDto : listPropertyDto.getValueDtoList()) {
+                    Node.Op valueNode = this.createValueNode(valueDto);
+                    propertyNode.addChild(valueNode);
+                }
             }
-        } else if(propertyDto instanceof SetPropertyDto setPropertyDto) {
-            for (ValueDto<?> valueDto : setPropertyDto.getValueDtoSet()) {
-                Node.Op valueNode = this.createValueNode(valueDto);
-                propertyNode.addChild(valueNode);
+            case SetPropertyDto setPropertyDto -> {
+                for (ValueDto<?> valueDto : setPropertyDto.getValueDtoSet()) {
+                    Node.Op valueNode = this.createValueNode(valueDto);
+                    propertyNode.addChild(valueNode);
+                }
             }
-        } else if (propertyDto instanceof MapPropertyDto mapPropertyDto){
-            for (Map.Entry<String, ValueDto> entry : mapPropertyDto.getValueDtoMap().entrySet()) {
-                Node.Op mapValueNode = this.createMapValueNode(entry);
-                propertyNode.addChild(mapValueNode);
+            case MapPropertyDto mapPropertyDto -> {
+                for (Map.Entry<String, ValueDto> entry : mapPropertyDto.getValueDtoMap().entrySet()) {
+                    Node.Op mapValueNode = this.createMapValueNode(entry);
+                    propertyNode.addChild(mapValueNode);
+                }
             }
-        } else {
-            throw new RuntimeException("Unknown property type: " + propertyDto.getClass().getSimpleName());
+            default -> throw new RuntimeException("Unknown property type: " + propertyDto.getClass().getSimpleName());
         }
 
         return propertyNode;

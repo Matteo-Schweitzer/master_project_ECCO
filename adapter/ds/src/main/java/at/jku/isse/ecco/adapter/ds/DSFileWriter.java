@@ -86,7 +86,6 @@ public class DSFileWriter implements ArtifactWriter<Set<Node>, Path> {
 
 		} catch (Throwable t) {
 			System.err.println("CRITICAL ERROR IN DSFileWriter: " + t.getMessage());
-			t.printStackTrace();
 
 			try (FileWriter fileWriter = new FileWriter(outputPath.toFile())) {
 				fileWriter.write("{\"name\":\"ERROR_" + t.getClass().getSimpleName() + "\",\"instanceTypeDtos\":[],\"subFolders\":[]}");

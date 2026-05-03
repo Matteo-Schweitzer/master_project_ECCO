@@ -1,8 +1,6 @@
 package at.jku.isse.ecco.adapter.ds;
 
-import at.jku.isse.ecco.adapter.ArtifactExporter;
 import at.jku.isse.ecco.adapter.ArtifactReader;
-import at.jku.isse.ecco.adapter.ArtifactViewer;
 import at.jku.isse.ecco.adapter.ArtifactWriter;
 import at.jku.isse.ecco.tree.Node;
 import com.google.inject.AbstractModule;
@@ -18,26 +16,14 @@ public class DSModule extends AbstractModule {
 	protected void configure() {
 
 		final Multibinder<ArtifactReader<Path, Set<Node.Op>>> readerMultibinder = Multibinder.newSetBinder(binder(),
-				new TypeLiteral<ArtifactReader<Path, Set<Node.Op>>>() {
-				});
+                new TypeLiteral<>() {
+                });
 		readerMultibinder.addBinding().to(DSReader.class);
 
 		final Multibinder<ArtifactWriter<Set<Node>, Path>> writerMultibinder = Multibinder.newSetBinder(binder(),
-				new TypeLiteral<ArtifactWriter<Set<Node>, Path>>() {
-				});
+                new TypeLiteral<>() {
+                });
 		writerMultibinder.addBinding().to(DSFileWriter.class);
-
-		/*
-		final Multibinder<ArtifactViewer> viewerMultibinder = Multibinder.newSetBinder(binder(),
-				new TypeLiteral<ArtifactViewer>() {
-				});
-		viewerMultibinder.addBinding().to(DSViewer.class);
-
-		final Multibinder<ArtifactExporter<Set<Node>, Path>> exporterMultibinder = Multibinder.newSetBinder(binder(),
-				new TypeLiteral<ArtifactExporter<Set<Node>, Path>>() {
-				});
-		exporterMultibinder.addBinding().to(DSExporter.class);
-		 */
 	}
 
 }

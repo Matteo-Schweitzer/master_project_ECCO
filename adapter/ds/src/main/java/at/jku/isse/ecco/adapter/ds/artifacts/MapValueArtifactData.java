@@ -1,24 +1,16 @@
 package at.jku.isse.ecco.adapter.ds.artifacts;
 
-import lombok.Getter;
+import org.jetbrains.annotations.NotNull;
+
 import java.util.Objects;
 
 /**
- * Wrapper Class to add key for MAP-Properties.
+ * Wrapper Class to add a key for MAP-Properties.
  */
-@Getter
-public class MapValueArtifactData implements ValueArtifactData {
-
-    private final String key;
-    private final ValueArtifactData valueArtifactData;
-
-    public MapValueArtifactData(String key, ValueArtifactData valueArtifactData) {
-        this.key = key;
-        this.valueArtifactData = valueArtifactData;
-    }
+public record MapValueArtifactData(String key, ValueArtifactData valueArtifactData) implements ValueArtifactData {
 
     @Override
-    public String toString() {
+    public @NotNull String toString() {
         return "<MapValueArtifactData{ " +
                 "key = " + this.key +
                 ", value = " + this.valueArtifactData.toString() +

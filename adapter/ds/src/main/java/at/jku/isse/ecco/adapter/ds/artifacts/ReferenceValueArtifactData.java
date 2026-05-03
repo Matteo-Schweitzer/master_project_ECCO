@@ -36,9 +36,7 @@ public class ReferenceValueArtifactData implements ValueArtifactData {
     public boolean equals(Object obj) {
         if (this == obj) return true;
         if (obj == null) return false;
-        if (!(obj instanceof ReferenceValueArtifactData)) return false;
-
-        ReferenceValueArtifactData other = (ReferenceValueArtifactData) obj;
+        if (!(obj instanceof ReferenceValueArtifactData other)) return false;
 
         if (this.instanceName != null && other.instanceName != null
                 && !this.instanceName.trim().isEmpty() && !other.instanceName.trim().isEmpty()) {

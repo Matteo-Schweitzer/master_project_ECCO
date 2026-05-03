@@ -35,9 +35,8 @@ public class PropertyArtifactData implements ArtifactData {
     public boolean equals(Object obj) {
         if (this == obj) return true;
         if (obj == null) return false;
-        if (!(obj instanceof PropertyArtifactData)) return false;
+        if (!(obj instanceof PropertyArtifactData other)) return false;
 
-        PropertyArtifactData other = (PropertyArtifactData) obj;
         return Objects.equals(this.name, other.name);
     }
 }

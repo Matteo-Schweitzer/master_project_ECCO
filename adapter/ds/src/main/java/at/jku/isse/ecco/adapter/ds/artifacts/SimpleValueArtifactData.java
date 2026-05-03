@@ -14,10 +14,6 @@ public class SimpleValueArtifactData<T> implements ValueArtifactData {
         this.value = simpleValueDto.getValue();
     }
 
-    public SimpleValueArtifactData(T value) {
-        this.value = value;
-    }
-
     @Override
     public String toString() {
         return "<SimpleValueArtifactData<"+ (this.value != null ? this.value.getClass() : "null") + ">{" +

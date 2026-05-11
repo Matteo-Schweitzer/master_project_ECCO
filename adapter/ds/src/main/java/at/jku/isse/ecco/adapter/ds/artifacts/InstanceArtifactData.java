@@ -26,19 +26,16 @@ public class InstanceArtifactData implements ArtifactData {
 
     @Override
     public int hashCode() {
-        return Objects.hash(this.id, this.name);
+        return Objects.hash(this.name);
     }
 
     @Override
     public boolean equals(Object obj) {
-        if (this == obj)
-            return true;
-        if (obj == null)
-            return false;
-        if (getClass() != obj.getClass())
-            return false;
+        if (this == obj) return true;
+        if (obj == null) return false;
+        if (getClass() != obj.getClass()) return false;
         InstanceArtifactData other = (InstanceArtifactData) obj;
-        return Objects.equals(this.id, other.id) && Objects.equals(this.name, other.name);
+        return Objects.equals(this.name, other.name);
     }
 
 }

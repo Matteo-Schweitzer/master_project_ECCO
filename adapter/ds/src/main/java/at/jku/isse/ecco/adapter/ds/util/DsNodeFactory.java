@@ -122,15 +122,7 @@ public class DsNodeFactory {
             return new ReferenceValueArtifactData(referenceValueDto);
 
         } else if (valueDto instanceof SimpleValueDto<?> simpleValueDto){
-            Object val = simpleValueDto.getValue();
-            if (val instanceof Number) {
-                long possibleId = ((Number) val).longValue();
-                if (idToNameMap.containsKey(possibleId)) {
-                    return new ReferenceValueArtifactData(new ReferenceValueDto(possibleId, idToNameMap.get(possibleId)));
-                }
-            }
             return new SimpleValueArtifactData(simpleValueDto);
-
         } else {
             throw new RuntimeException("Unknown value type: " + valueDto.getClass().getSimpleName());
         }

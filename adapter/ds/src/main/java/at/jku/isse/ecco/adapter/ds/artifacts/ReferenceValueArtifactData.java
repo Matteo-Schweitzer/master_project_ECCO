@@ -26,10 +26,7 @@ public class ReferenceValueArtifactData implements ValueArtifactData {
 
     @Override
     public int hashCode() {
-        if (this.instanceName != null && !this.instanceName.trim().isEmpty()) {
-            return Objects.hash(this.instanceName);
-        }
-        return Objects.hash(this.id);
+        return Objects.hash(this.instanceName);
     }
 
     @Override
@@ -38,11 +35,6 @@ public class ReferenceValueArtifactData implements ValueArtifactData {
         if (obj == null) return false;
         if (!(obj instanceof ReferenceValueArtifactData other)) return false;
 
-        if (this.instanceName != null && other.instanceName != null
-                && !this.instanceName.trim().isEmpty() && !other.instanceName.trim().isEmpty()) {
-            return Objects.equals(this.instanceName, other.instanceName);
-        }
-
-        return Objects.equals(this.id, other.id);
+        return Objects.equals(this.instanceName, other.instanceName);
     }
 }

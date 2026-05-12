@@ -9,108 +9,122 @@ import at.jku.isse.ecco.tree.Node;
 import java.util.*;
 
 public class DsDtoFactory {
-
     public static List<Map<String, Object>> currentConflicts = new ArrayList<>();
+    public static List<Map<String, Object>> currentMissingFeatures = new ArrayList<>();
 
-    public static InstanceTypeDto createInstanceTypeDto(Node instanceTypeNode){
-        assert(instanceTypeNode.getArtifact().getData() instanceof InstanceTypeArtifactData);
-        InstanceTypeArtifactData instanceTypeArtifactData = (InstanceTypeArtifactData) instanceTypeNode.getArtifact().getData();
+    // -----------------------------------------------------------------------
+    // Instance-type level
+    // -----------------------------------------------------------------------
+
+    public static InstanceTypeDto createInstanceTypeDto(Node instanceTypeNode) {
+        assert (instanceTypeNode.getArtifact().getData() instanceof InstanceTypeArtifactData);
+        InstanceTypeArtifactData data = (InstanceTypeArtifactData) instanceTypeNode.getArtifact().getData();
 
         Map<String, InstanceDto> uniqueInstances = new LinkedHashMap<>();
-        for (Node instanceNode : instanceTypeNode.getChildren()){
+        for (Node instanceNode : instanceTypeNode.getChildren()) {
             InstanceDto dto = createInstanceDto(instanceNode);
             if (!uniqueInstances.containsKey(dto.getName())) {
                 uniqueInstances.put(dto.getName(), dto);
             }
         }
-        return new InstanceTypeDto(instanceTypeArtifactData.getId(), instanceTypeArtifactData.getName(), new ArrayList<>(uniqueInstances.values()));
+        return new InstanceTypeDto(data.getId(), data.getName(), new ArrayList<>(uniqueInstances.values()));
     }
 
-    public static InstanceDto createInstanceDto(Node instanceNode){
-        assert(instanceNode.getArtifact().getData() instanceof InstanceArtifactData);
-        InstanceArtifactData instanceArtifactData = (InstanceArtifactData) instanceNode.getArtifact().getData();
+    // -----------------------------------------------------------------------
+    // Instance level
+    // -----------------------------------------------------------------------
+
+    public static InstanceDto createInstanceDto(Node instanceNode) {
+        assert (instanceNode.getArtifact().getData() instanceof InstanceArtifactData);
+        InstanceArtifactData data = (InstanceArtifactData) instanceNode.getArtifact().getData();
 
         Set<PropertyDto> propertyDtos = new HashSet<>();
-        for (Node propertyNode : instanceNode.getChildren()){
+        for (Node propertyNode : instanceNode.getChildren()) {
             try {
-                propertyDtos.add(createPropertyDto(propertyNode, instanceArtifactData.getName()));
+                PropertyDto dto = createPropertyDto(propertyNode, data.getName());
+                if (dto != null) propertyDtos.add(dto);
             } catch (Exception e) {
                 System.err.println("Warning: Skipped property due to ECCO conflict or empty node: " + e.getMessage());
             }
         }
-        return new InstanceDto(instanceArtifactData.getName(), instanceArtifactData.getId(), propertyDtos);
+        return new InstanceDto(data.getName(), data.getId(), propertyDtos);
     }
 
-    public static PropertyDto createPropertyDto(Node propertyNode, String instanceName){
-        assert(propertyNode.getArtifact().getData() instanceof PropertyArtifactData);
-        PropertyArtifactData propertyArtifactData = (PropertyArtifactData) propertyNode.getArtifact().getData();
+    // -----------------------------------------------------------------------
+    // Property level – dispatches by cardinality
+    // -----------------------------------------------------------------------
 
-        Cardinality cardinality = propertyArtifactData.getCardinality();
-        return switch (cardinality) {
-            case SINGLE -> createSinglePropertyDto(propertyNode, propertyArtifactData, instanceName);
+    public static PropertyDto createPropertyDto(Node propertyNode, String instanceName) {
+        assert (propertyNode.getArtifact().getData() instanceof PropertyArtifactData);
+        PropertyArtifactData data = (PropertyArtifactData) propertyNode.getArtifact().getData();
+
+        return switch (data.getCardinality()) {
+            case SINGLE      -> createSinglePropertyDto(propertyNode, data, instanceName);
             case ORDERED_SET -> null;
-            case LIST -> createListPropertyDto(propertyNode, propertyArtifactData, instanceName);
-            case SET -> createSetPropertyDto(propertyNode, propertyArtifactData);
-            case MAP -> createMapPropertyDto(propertyNode, propertyArtifactData);
+            case LIST        -> createListPropertyDto(propertyNode, data, instanceName);
+            case SET         -> createSetPropertyDto(propertyNode, data);
+            case MAP         -> createMapPropertyDto(propertyNode, data);
         };
     }
 
-    public static SinglePropertyDto createSinglePropertyDto(Node singlePropertyNode, PropertyArtifactData propertyArtifactData, String instanceName){
+    // -----------------------------------------------------------------------
+    // SINGLE property
+    // -----------------------------------------------------------------------
+
+    public static SinglePropertyDto createSinglePropertyDto(
+            Node singlePropertyNode,
+            PropertyArtifactData propertyArtifactData,
+            String instanceName) {
+
         List<? extends Node> children = singlePropertyNode.getChildren();
         ValueDto valueDto = null;
 
-        if (!children.isEmpty()){
-            Node selectedChild = children.getFirst();
+        if (children.isEmpty()) {
+            recordMissing(instanceName, propertyArtifactData.getName(), "single");
 
-            if (children.size() > 1) {
-                Map<String, Object> conflict = new HashMap<>();
-                conflict.put("instanceName", instanceName);
-                conflict.put("propertyName", propertyArtifactData.getName());
-                conflict.put("type", "single");
+        } else if (children.size() == 1) {
+            Node child = children.get(0);
+            valueDto = createValueDto(child.getArtifact() != null ? child.getArtifact().getData() : null);
 
-                Map<String, Object> variantValues = new LinkedHashMap<>();
-                for (int i = 0; i < children.size(); i++) {
-                    Node childNode = children.get(i);
-                    ValueDto childDto = createValueDto(childNode.getArtifact() != null ? childNode.getArtifact().getData() : null);
+        } else {
+            Map<String, Object> conflict = new HashMap<>();
+            conflict.put("instanceName",  instanceName);
+            conflict.put("propertyName",  propertyArtifactData.getName());
+            conflict.put("type",          "single");
 
-                    String variantName = getVariantName("Variant " + (i + 1), childNode);
-
-                    variantValues.put(variantName, extractRawValue(childDto));
-                }
-
-                conflict.put("variants", variantValues);
-                currentConflicts.add(conflict);
+            Map<String, Object> variantValues = new LinkedHashMap<>();
+            for (int i = 0; i < children.size(); i++) {
+                Node childNode = children.get(i);
+                ValueDto childDto = createValueDto(
+                        childNode.getArtifact() != null ? childNode.getArtifact().getData() : null);
+                String variantName = getVariantName("Variant " + (i + 1), childNode);
+                variantValues.put(variantName, extractRawValue(childDto));
             }
 
-            valueDto = createValueDto(selectedChild.getArtifact() != null ? selectedChild.getArtifact().getData() : null);
+            conflict.put("variants", variantValues);
+            currentConflicts.add(conflict);
+
+            valueDto = createValueDto(
+                    children.get(0).getArtifact() != null ? children.get(0).getArtifact().getData() : null);
         }
+
         return new SinglePropertyDto(propertyArtifactData.getName(), valueDto);
     }
 
-    private static String getVariantName(String i, Node childNode) {
-        String variantName = i;
-        if (childNode instanceof Node.Op opNode) {
+    // -----------------------------------------------------------------------
+    // LIST property
+    // -----------------------------------------------------------------------
 
-            if (opNode.getFeatureTrace() != null) {
-                String trace = opNode.getFeatureTrace().getRetroactiveConditionString();
-                if (trace == null || trace.isEmpty()) {
-                    trace = opNode.getFeatureTrace().getProactiveConditionString();
-                }
-                if (trace != null && !trace.trim().isEmpty()) {
-                    variantName = trace;
-                }
-            }
-        }
-        return variantName;
-    }
+    public static ListPropertyDto createListPropertyDto(
+            Node listPropertyNode,
+            PropertyArtifactData propertyArtifactData,
+            String instanceName) {
 
-    public static ListPropertyDto createListPropertyDto(Node listPropertyNode, PropertyArtifactData propertyArtifactData, String instanceName){
         List<ValueDto> valueDtoList = new LinkedList<>();
         Set<String> involvedVariants = new HashSet<>();
         Map<String, List<Object>> variantToValuesMap = new LinkedHashMap<>();
 
-
-        for (Node valueNode : listPropertyNode.getChildren()){
+        for (Node valueNode : listPropertyNode.getChildren()) {
             ValueDto vDto = createValueDto(valueNode.getArtifact().getData());
             Object raw = extractRawValue(vDto);
 
@@ -134,69 +148,112 @@ public class DsDtoFactory {
             }
         }
 
+        if (valueDtoList.isEmpty()) {
+            recordMissing(instanceName, propertyArtifactData.getName(), "list");
+        }
         long nonBaseVariants = involvedVariants.stream()
-                .filter(k -> !k.equals("Base/Trunk") && !k.equals("Trunk") && !k.isEmpty() && !k.equals("null"))
+                .filter(k -> !k.equals("Base/Trunk") && !k.equals("Trunk")
+                        && !k.isEmpty() && !k.equals("null"))
                 .count();
 
         if (nonBaseVariants > 1) {
             Map<String, Object> conflict = new HashMap<>();
-            conflict.put("instanceName", instanceName);
-            conflict.put("propertyName", propertyArtifactData.getName());
-            conflict.put("type", "list");
-            conflict.put("variants", variantToValuesMap);
+            conflict.put("instanceName",  instanceName);
+            conflict.put("propertyName",  propertyArtifactData.getName());
+            conflict.put("type",          "list");
+            conflict.put("variants",      variantToValuesMap);
             currentConflicts.add(conflict);
         }
 
         return new ListPropertyDto(propertyArtifactData.getName(), valueDtoList);
     }
 
+    // -----------------------------------------------------------------------
+    // SET & MAP
+    // -----------------------------------------------------------------------
+
+    public static SetPropertyDto createSetPropertyDto(
+            Node setPropertyNode, PropertyArtifactData propertyArtifactData) {
+
+        Set<ValueDto> valueDtoSet = new HashSet<>();
+        for (Node valueNode : setPropertyNode.getChildren()) {
+            valueDtoSet.add(createValueDto(valueNode.getArtifact().getData()));
+        }
+        return new SetPropertyDto(propertyArtifactData.getName(), valueDtoSet);
+    }
+
+    public static MapPropertyDto createMapPropertyDto(
+            Node propertyNode, PropertyArtifactData propertyArtifactData) {
+
+        Map<String, ValueDto> valueDtoMap = new HashMap<>();
+        for (Node valueNode : propertyNode.getChildren()) {
+            MapValueArtifactData mapData = (MapValueArtifactData) valueNode.getArtifact().getData();
+            valueDtoMap.put(mapData.key(), createValueDto(mapData.valueArtifactData()));
+        }
+        return new MapPropertyDto(propertyArtifactData.getName(), valueDtoMap);
+    }
+
+    // -----------------------------------------------------------------------
+    // Value level
+    // -----------------------------------------------------------------------
+
+    public static ValueDto createValueDto(ArtifactData artifactData) {
+        if (artifactData == null) return new SimpleValueDto<>("null");
+        assert (artifactData instanceof ValueArtifactData);
+
+        return switch (artifactData) {
+            case SimpleValueArtifactData    s -> createSimpleValueDto(s);
+            case ReferenceValueArtifactData r -> createReferenceValueDto(r);
+            case MapValueArtifactData m ->
+                    throw new RuntimeException("MapValueArtifactData in child-node of non-MapProperty-node");
+            default -> throw new RuntimeException("Unknown subtype of ValueArtifactData");
+        };
+    }
+
+    public static <T> SimpleValueDto<T> createSimpleValueDto(SimpleValueArtifactData<T> data) {
+        return new SimpleValueDto<>(data.getValue());
+    }
+
+    public static ReferenceValueDto createReferenceValueDto(ReferenceValueArtifactData data) {
+        return new ReferenceValueDto(data.getId(), data.getInstanceName());
+    }
+
+    // -----------------------------------------------------------------------
+    // Helpers
+    // -----------------------------------------------------------------------
+
+    private static String getVariantName(String defaultName, Node childNode) {
+        if (childNode instanceof Node.Op opNode && opNode.getFeatureTrace() != null) {
+            String trace = opNode.getFeatureTrace().getRetroactiveConditionString();
+            if (trace == null || trace.isBlank()) {
+                trace = opNode.getFeatureTrace().getProactiveConditionString();
+            }
+            if (trace != null && !trace.isBlank()) {
+                return trace;
+            }
+        }
+        return defaultName;
+    }
+
     private static Object extractRawValue(ValueDto dto) {
-        if (dto instanceof SimpleValueDto) return ((SimpleValueDto<?>) dto).getValue();
+        if (dto instanceof SimpleValueDto)    return ((SimpleValueDto<?>) dto).getValue();
         if (dto instanceof ReferenceValueDto) {
             String name = ((ReferenceValueDto) dto).getInstanceName();
             return name != null ? name : ((ReferenceValueDto) dto).getValue();
         }
         return null;
     }
-
-    public static SetPropertyDto createSetPropertyDto(Node setPropertyNode, PropertyArtifactData propertyArtifactData){
-        Set<ValueDto> valueDtoSet = new HashSet<>();
-        for (Node valueNode : setPropertyNode.getChildren()){
-            valueDtoSet.add(createValueDto(valueNode.getArtifact().getData()));
-        }
-        return new SetPropertyDto(propertyArtifactData.getName(), valueDtoSet);
-    }
-
-    public static MapPropertyDto createMapPropertyDto(Node propertyNode, PropertyArtifactData propertyArtifactData){
-        Map<String, ValueDto> valueDtoMap = new HashMap<>();
-
-        for (Node valueNode : propertyNode.getChildren()){
-            MapValueArtifactData mapValueArtifactData = (MapValueArtifactData) valueNode.getArtifact().getData();
-            ValueDto valueDto = createValueDto(mapValueArtifactData.valueArtifactData());
-            valueDtoMap.put(mapValueArtifactData.key(), valueDto);
-        }
-        return new MapPropertyDto(propertyArtifactData.getName(), valueDtoMap);
-    }
-
-    public static ValueDto createValueDto(ArtifactData artifactData){
-        if (artifactData == null) return new SimpleValueDto<>("null");
-        assert(artifactData instanceof ValueArtifactData);
-
-        return switch (artifactData) {
-            case SimpleValueArtifactData simpleValueArtifactData -> createSimpleValueDto(simpleValueArtifactData);
-            case ReferenceValueArtifactData referenceValueArtifactData ->
-                    createReferenceValueDto(referenceValueArtifactData);
-            case MapValueArtifactData mapValueArtifactData ->
-                    throw new RuntimeException("MapValueArtifactData in child-node of non-MapProperty-node");
-            default -> throw new RuntimeException("Unknown subtype of ValueArtifactData");
-        };
-    }
-
-    public static <T> SimpleValueDto<T> createSimpleValueDto(SimpleValueArtifactData<T> simpleValueArtifactData){
-        return new SimpleValueDto<>(simpleValueArtifactData.getValue());
-    }
-
-    public static ReferenceValueDto createReferenceValueDto(ReferenceValueArtifactData referenceValueArtifactData){
-        return new ReferenceValueDto(referenceValueArtifactData.getId(), referenceValueArtifactData.getInstanceName());
+    private static void recordMissing(String instanceName, String propertyName, String type) {
+        Map<String, Object> entry = new LinkedHashMap<>();
+        entry.put("instanceName", instanceName);
+        entry.put("propertyName", propertyName);
+        entry.put("type",         type);
+        entry.put("hint",
+                "Property '" + propertyName + "' of '" + instanceName
+                        + "' has no value in the requested configuration. "
+                        + "A required feature may be missing from the checkout.");
+        currentMissingFeatures.add(entry);
+        System.err.println("[DsDtoFactory] MISSING detected: " + instanceName + "." + propertyName
+                + " (type=" + type + ")");
     }
 }

@@ -12,17 +12,20 @@ public class PropertyArtifactData implements ArtifactData {
 
     private final Cardinality cardinality;
     private final String name;
+    private final boolean mandatory;
 
     public PropertyArtifactData(PropertyDto propertyDto){
         this.name = propertyDto.getName();
         this.cardinality = propertyDto.getCardinality();
+        this.mandatory = propertyDto.isMandatory();
     }
 
     @Override
     public String toString() {
         return "<Property{ " +
                 "name = " + this.name +
-                "cardinality = " + this.cardinality +
+                ", cardinality = " + this.cardinality +
+                ", mandatory = " + this.mandatory +
                 "}>";
     }
 

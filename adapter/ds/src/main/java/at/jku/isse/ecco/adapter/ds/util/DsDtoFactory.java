@@ -9,12 +9,9 @@ import at.jku.isse.ecco.tree.Node;
 import java.util.*;
 
 public class DsDtoFactory {
+
     public static List<Map<String, Object>> currentConflicts = new ArrayList<>();
     public static List<Map<String, Object>> currentMissingFeatures = new ArrayList<>();
-
-    // -----------------------------------------------------------------------
-    // Instance-type level
-    // -----------------------------------------------------------------------
 
     public static InstanceTypeDto createInstanceTypeDto(Node instanceTypeNode) {
         assert (instanceTypeNode.getArtifact().getData() instanceof InstanceTypeArtifactData);
@@ -29,10 +26,6 @@ public class DsDtoFactory {
         }
         return new InstanceTypeDto(data.getId(), data.getName(), new ArrayList<>(uniqueInstances.values()));
     }
-
-    // -----------------------------------------------------------------------
-    // Instance level
-    // -----------------------------------------------------------------------
 
     public static InstanceDto createInstanceDto(Node instanceNode) {
         assert (instanceNode.getArtifact().getData() instanceof InstanceArtifactData);
@@ -50,10 +43,6 @@ public class DsDtoFactory {
         return new InstanceDto(data.getName(), data.getId(), propertyDtos);
     }
 
-    // -----------------------------------------------------------------------
-    // Property level – dispatches by cardinality
-    // -----------------------------------------------------------------------
-
     public static PropertyDto createPropertyDto(Node propertyNode, String instanceName) {
         assert (propertyNode.getArtifact().getData() instanceof PropertyArtifactData);
         PropertyArtifactData data = (PropertyArtifactData) propertyNode.getArtifact().getData();
@@ -62,14 +51,10 @@ public class DsDtoFactory {
             case SINGLE      -> createSinglePropertyDto(propertyNode, data, instanceName);
             case ORDERED_SET -> null;
             case LIST        -> createListPropertyDto(propertyNode, data, instanceName);
-            case SET         -> createSetPropertyDto(propertyNode, data);
-            case MAP         -> createMapPropertyDto(propertyNode, data);
+            case SET         -> createSetPropertyDto(propertyNode, data, instanceName);
+            case MAP         -> createMapPropertyDto(propertyNode, data, instanceName);
         };
     }
-
-    // -----------------------------------------------------------------------
-    // SINGLE property
-    // -----------------------------------------------------------------------
 
     public static SinglePropertyDto createSinglePropertyDto(
             Node singlePropertyNode,
@@ -79,14 +64,14 @@ public class DsDtoFactory {
         List<? extends Node> children = singlePropertyNode.getChildren();
         ValueDto valueDto = null;
 
-        if (children.isEmpty()) {
+        if (children.isEmpty() && propertyArtifactData.isMandatory()) {
             recordMissing(instanceName, propertyArtifactData.getName(), "single");
 
         } else if (children.size() == 1) {
             Node child = children.get(0);
             valueDto = createValueDto(child.getArtifact() != null ? child.getArtifact().getData() : null);
 
-        } else {
+        } else if (children.size() > 1) {
             Map<String, Object> conflict = new HashMap<>();
             conflict.put("instanceName",  instanceName);
             conflict.put("propertyName",  propertyArtifactData.getName());
@@ -148,9 +133,10 @@ public class DsDtoFactory {
             }
         }
 
-        if (valueDtoList.isEmpty()) {
+        if (valueDtoList.isEmpty() && propertyArtifactData.isMandatory()) {
             recordMissing(instanceName, propertyArtifactData.getName(), "list");
         }
+
         long nonBaseVariants = involvedVariants.stream()
                 .filter(k -> !k.equals("Base/Trunk") && !k.equals("Trunk")
                         && !k.isEmpty() && !k.equals("null"))
@@ -173,23 +159,33 @@ public class DsDtoFactory {
     // -----------------------------------------------------------------------
 
     public static SetPropertyDto createSetPropertyDto(
-            Node setPropertyNode, PropertyArtifactData propertyArtifactData) {
+            Node setPropertyNode, PropertyArtifactData propertyArtifactData, String instanceName) {
 
         Set<ValueDto> valueDtoSet = new HashSet<>();
         for (Node valueNode : setPropertyNode.getChildren()) {
             valueDtoSet.add(createValueDto(valueNode.getArtifact().getData()));
         }
+
+        if (valueDtoSet.isEmpty() && propertyArtifactData.isMandatory()) {
+            recordMissing(instanceName, propertyArtifactData.getName(), "set");
+        }
+
         return new SetPropertyDto(propertyArtifactData.getName(), valueDtoSet);
     }
 
     public static MapPropertyDto createMapPropertyDto(
-            Node propertyNode, PropertyArtifactData propertyArtifactData) {
+            Node propertyNode, PropertyArtifactData propertyArtifactData, String instanceName) {
 
         Map<String, ValueDto> valueDtoMap = new HashMap<>();
         for (Node valueNode : propertyNode.getChildren()) {
             MapValueArtifactData mapData = (MapValueArtifactData) valueNode.getArtifact().getData();
             valueDtoMap.put(mapData.key(), createValueDto(mapData.valueArtifactData()));
         }
+
+        if (valueDtoMap.isEmpty() && propertyArtifactData.isMandatory()) {
+            recordMissing(instanceName, propertyArtifactData.getName(), "map");
+        }
+
         return new MapPropertyDto(propertyArtifactData.getName(), valueDtoMap);
     }
 
@@ -243,6 +239,7 @@ public class DsDtoFactory {
         }
         return null;
     }
+
     private static void recordMissing(String instanceName, String propertyName, String type) {
         Map<String, Object> entry = new LinkedHashMap<>();
         entry.put("instanceName", instanceName);
@@ -252,8 +249,10 @@ public class DsDtoFactory {
                 "Property '" + propertyName + "' of '" + instanceName
                         + "' has no value in the requested configuration. "
                         + "A required feature may be missing from the checkout.");
+
+        entry.put("possibleFeatures", new ArrayList<String>());
+
         currentMissingFeatures.add(entry);
-        System.err.println("[DsDtoFactory] MISSING detected: " + instanceName + "." + propertyName
-                + " (type=" + type + ")");
+        System.err.println("[DsDtoFactory] MISSING detected: " + instanceName + "." + propertyName);
     }
 }

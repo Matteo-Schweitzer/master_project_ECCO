@@ -35,7 +35,7 @@ public class DsNodeFactory {
     public Node.Op createInstanceTypeNode(InstanceTypeDto instanceTypeDto){
         InstanceTypeArtifactData instanceTypeArtifactData = new InstanceTypeArtifactData(instanceTypeDto);
         Artifact.Op<InstanceTypeArtifactData> instanceTypeArtifact = this.entityFactory.createArtifact(instanceTypeArtifactData);
-        Node.Op instanceTypeNode = this.entityFactory.createNode(instanceTypeArtifact);
+        Node.Op instanceTypeNode = this.entityFactory.createOrderedNode(instanceTypeArtifact);
 
         for (InstanceDto instanceDto : instanceTypeDto.getInstanceDtos()) {
             Node.Op instanceNode = this.createInstanceNode(instanceDto);
@@ -47,7 +47,7 @@ public class DsNodeFactory {
     public Node.Op createInstanceNode(InstanceDto instanceDto){
         InstanceArtifactData instanceArtifactData = new InstanceArtifactData(instanceDto);
         Artifact.Op<InstanceArtifactData> instanceArtifact = this.entityFactory.createArtifact(instanceArtifactData);
-        Node.Op instanceNode = this.entityFactory.createNode(instanceArtifact);
+        Node.Op instanceNode = this.entityFactory.createOrderedNode(instanceArtifact);
 
         for (PropertyDto propertyDto : instanceDto.getPropertyDtos()) {
             Node.Op propertyNode = this.createPropertyNode(propertyDto);

@@ -92,6 +92,8 @@ public class DSReader implements ArtifactReader<Path, Set<Node.Op>> {
 			pluginNode.addChild(this.dsNodeFactory.createInstanceTypeNode(instanceTypeDto));
 		}
 
+		this.dsNodeFactory.resolveReferences();
+
 		return pluginNode;
 	}
 

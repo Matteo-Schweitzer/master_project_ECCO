@@ -64,10 +64,9 @@ public class DsDtoFactory {
         List<? extends Node> children = singlePropertyNode.getChildren();
         ValueDto valueDto = null;
 
-        if (children.isEmpty() && propertyArtifactData.isMandatory()) {
-            recordMissing(instanceName, propertyArtifactData.getName(), "single");
 
-        } else if (children.size() == 1) {
+
+        if (children.size() == 1) {
             Node child = children.get(0);
             valueDto = createValueDto(child.getArtifact() != null ? child.getArtifact().getData() : null);
 
@@ -133,10 +132,6 @@ public class DsDtoFactory {
             }
         }
 
-        if (valueDtoList.isEmpty() && propertyArtifactData.isMandatory()) {
-            recordMissing(instanceName, propertyArtifactData.getName(), "list");
-        }
-
         long nonBaseVariants = involvedVariants.stream()
                 .filter(k -> !k.equals("Base/Trunk") && !k.equals("Trunk")
                         && !k.isEmpty() && !k.equals("null"))
@@ -166,10 +161,6 @@ public class DsDtoFactory {
             valueDtoSet.add(createValueDto(valueNode.getArtifact().getData()));
         }
 
-        if (valueDtoSet.isEmpty() && propertyArtifactData.isMandatory()) {
-            recordMissing(instanceName, propertyArtifactData.getName(), "set");
-        }
-
         return new SetPropertyDto(propertyArtifactData.getName(), valueDtoSet);
     }
 
@@ -180,10 +171,6 @@ public class DsDtoFactory {
         for (Node valueNode : propertyNode.getChildren()) {
             MapValueArtifactData mapData = (MapValueArtifactData) valueNode.getArtifact().getData();
             valueDtoMap.put(mapData.key(), createValueDto(mapData.valueArtifactData()));
-        }
-
-        if (valueDtoMap.isEmpty() && propertyArtifactData.isMandatory()) {
-            recordMissing(instanceName, propertyArtifactData.getName(), "map");
         }
 
         return new MapPropertyDto(propertyArtifactData.getName(), valueDtoMap);
@@ -238,21 +225,5 @@ public class DsDtoFactory {
             return name != null ? name : ((ReferenceValueDto) dto).getValue();
         }
         return null;
-    }
-
-    private static void recordMissing(String instanceName, String propertyName, String type) {
-        Map<String, Object> entry = new LinkedHashMap<>();
-        entry.put("instanceName", instanceName);
-        entry.put("propertyName", propertyName);
-        entry.put("type",         type);
-        entry.put("hint",
-                "Property '" + propertyName + "' of '" + instanceName
-                        + "' has no value in the requested configuration. "
-                        + "A required feature may be missing from the checkout.");
-
-        entry.put("possibleFeatures", new ArrayList<String>());
-
-        currentMissingFeatures.add(entry);
-        System.err.println("[DsDtoFactory] MISSING detected: " + instanceName + "." + propertyName);
     }
 }

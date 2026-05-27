@@ -18,7 +18,6 @@ import java.util.*;
 public class DSFileWriter implements ArtifactWriter<Set<Node>, Path> {
 
 	public static final String CONFLICTS_FILE_NAME = "conflicts.json";
-	public static final String MISSING_FILE_NAME   = "missing.json";
 
 	@Override
 	public String getPluginId() {
@@ -50,7 +49,6 @@ public class DSFileWriter implements ArtifactWriter<Set<Node>, Path> {
 		}
 
 		addIfExists(base.resolve(CONFLICTS_FILE_NAME), output);
-		addIfExists(base.resolve(MISSING_FILE_NAME),   output);
 
 		return output.toArray(new Path[0]);
 	}
@@ -83,9 +81,6 @@ public class DSFileWriter implements ArtifactWriter<Set<Node>, Path> {
 
 			writeSidecarFile(base.resolve(CONFLICTS_FILE_NAME),
 					DsDtoFactory.currentConflicts, gson);
-
-			writeSidecarFile(base.resolve(MISSING_FILE_NAME),
-					DsDtoFactory.currentMissingFeatures, gson);
 
 		} catch (Throwable t) {
 			System.err.println("CRITICAL ERROR IN DSFileWriter: " + t.getMessage());

@@ -7,7 +7,9 @@ import at.jku.isse.ecco.artifact.Artifact;
 import at.jku.isse.ecco.dao.EntityFactory;
 import at.jku.isse.ecco.tree.Node;
 
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 
 public class DsNodeFactory {
@@ -15,12 +17,18 @@ public class DsNodeFactory {
     private final EntityFactory entityFactory;
     private final Map<Long, String> idToNameMap = new HashMap<>();
 
+    private final Map<Long, Artifact.Op<InstanceArtifactData>> instanceArtifactMap = new HashMap<>();
+    private final List<Artifact.Op<? extends ValueArtifactData>> referenceArtifacts = new ArrayList<>();
+
     public DsNodeFactory(EntityFactory entityFactory){
         this.entityFactory = entityFactory;
     }
 
     public void setupIdToNameMap(FolderDto folderDto) {
         idToNameMap.clear();
+        instanceArtifactMap.clear();
+        referenceArtifacts.clear();
+
         if (folderDto.getInstanceTypeDtos() != null) {
             for (InstanceTypeDto typeDto : folderDto.getInstanceTypeDtos()) {
                 if (typeDto.getInstanceDtos() != null) {
@@ -32,10 +40,30 @@ public class DsNodeFactory {
         }
     }
 
+    public void resolveReferences() {
+        for (Artifact.Op<? extends ValueArtifactData> refArtifact : referenceArtifacts) {
+            Long targetId = null;
+
+            if (refArtifact.getData() instanceof ReferenceValueArtifactData refData) {
+                targetId = refData.getId();
+            } else if (refArtifact.getData() instanceof MapValueArtifactData mapData &&
+                    mapData.valueArtifactData() instanceof ReferenceValueArtifactData refData) {
+                targetId = refData.getId();
+            }
+
+            if (targetId != null && instanceArtifactMap.containsKey(targetId)) {
+                refArtifact.addUses(instanceArtifactMap.get(targetId));
+            }
+        }
+
+        instanceArtifactMap.clear();
+        referenceArtifacts.clear();
+    }
+
     public Node.Op createInstanceTypeNode(InstanceTypeDto instanceTypeDto){
         InstanceTypeArtifactData instanceTypeArtifactData = new InstanceTypeArtifactData(instanceTypeDto);
         Artifact.Op<InstanceTypeArtifactData> instanceTypeArtifact = this.entityFactory.createArtifact(instanceTypeArtifactData);
-        Node.Op instanceTypeNode = this.entityFactory.createOrderedNode(instanceTypeArtifact);
+        Node.Op instanceTypeNode = this.entityFactory.createNode(instanceTypeArtifact);
 
         for (InstanceDto instanceDto : instanceTypeDto.getInstanceDtos()) {
             Node.Op instanceNode = this.createInstanceNode(instanceDto);
@@ -47,7 +75,10 @@ public class DsNodeFactory {
     public Node.Op createInstanceNode(InstanceDto instanceDto){
         InstanceArtifactData instanceArtifactData = new InstanceArtifactData(instanceDto);
         Artifact.Op<InstanceArtifactData> instanceArtifact = this.entityFactory.createArtifact(instanceArtifactData);
-        Node.Op instanceNode = this.entityFactory.createOrderedNode(instanceArtifact);
+
+        instanceArtifactMap.put(instanceDto.getId(), instanceArtifact);
+
+        Node.Op instanceNode = this.entityFactory.createNode(instanceArtifact);
 
         for (PropertyDto propertyDto : instanceDto.getPropertyDtos()) {
             Node.Op propertyNode = this.createPropertyNode(propertyDto);
@@ -103,12 +134,22 @@ public class DsNodeFactory {
         ValueArtifactData valueArtifactData = this.createValueArtifactData(entry.getValue());
         MapValueArtifactData mapValueArtifactData = new MapValueArtifactData(entry.getKey(), valueArtifactData);
         Artifact.Op<MapValueArtifactData> mapValueArtifact = this.entityFactory.createArtifact(mapValueArtifactData);
+
+        if (valueArtifactData instanceof ReferenceValueArtifactData) {
+            referenceArtifacts.add(mapValueArtifact);
+        }
+
         return this.entityFactory.createNode(mapValueArtifact);
     }
 
     public Node.Op createValueNode(ValueDto<?> valueDto){
         ValueArtifactData valueArtifactData = this.createValueArtifactData(valueDto);
         Artifact.Op<ValueArtifactData> valueArtifact = this.entityFactory.createArtifact(valueArtifactData);
+
+        if (valueArtifactData instanceof ReferenceValueArtifactData) {
+            referenceArtifacts.add(valueArtifact);
+        }
+
         return this.entityFactory.createNode(valueArtifact);
     }
 

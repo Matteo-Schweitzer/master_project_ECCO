@@ -73,7 +73,7 @@ public class DSReader implements ArtifactReader<Path, Set<Node.Op>> {
 		Path resolvedPath = base.resolve(relativePath);
 		Artifact.Op<PluginArtifactData> pluginArtifact = this.entityFactory.createArtifact(new PluginArtifactData(this.getPluginId(), relativePath));
 
-		Node.Op pluginNode = this.entityFactory.createOrderedNode(pluginArtifact);
+		Node.Op pluginNode = this.entityFactory.createNode(pluginArtifact);
 
 		byte[] bytes;
 		try {

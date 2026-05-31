@@ -7,10 +7,7 @@ import at.jku.isse.ecco.artifact.Artifact;
 import at.jku.isse.ecco.dao.EntityFactory;
 import at.jku.isse.ecco.tree.Node;
 
-import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
+import java.util.*;
 
 public class DsNodeFactory {
 
@@ -65,7 +62,9 @@ public class DsNodeFactory {
         Artifact.Op<InstanceTypeArtifactData> instanceTypeArtifact = this.entityFactory.createArtifact(instanceTypeArtifactData);
         Node.Op instanceTypeNode = this.entityFactory.createNode(instanceTypeArtifact);
 
+        Set<String> addedInstanceNames = new HashSet<>();
         for (InstanceDto instanceDto : instanceTypeDto.getInstanceDtos()) {
+            if (!addedInstanceNames.add(instanceDto.getName())) continue;
             Node.Op instanceNode = this.createInstanceNode(instanceDto);
             instanceTypeNode.addChild(instanceNode);
         }
@@ -75,12 +74,12 @@ public class DsNodeFactory {
     public Node.Op createInstanceNode(InstanceDto instanceDto){
         InstanceArtifactData instanceArtifactData = new InstanceArtifactData(instanceDto);
         Artifact.Op<InstanceArtifactData> instanceArtifact = this.entityFactory.createArtifact(instanceArtifactData);
-
         instanceArtifactMap.put(instanceDto.getId(), instanceArtifact);
+        Node.Op instanceNode = this.entityFactory.createOrderedNode(instanceArtifact);
 
-        Node.Op instanceNode = this.entityFactory.createNode(instanceArtifact);
-
+        Set<String> addedPropertyNames = new HashSet<>();
         for (PropertyDto propertyDto : instanceDto.getPropertyDtos()) {
+            if (!addedPropertyNames.add(propertyDto.getName())) continue;
             Node.Op propertyNode = this.createPropertyNode(propertyDto);
             instanceNode.addChild(propertyNode);
         }

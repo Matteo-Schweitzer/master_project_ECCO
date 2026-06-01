@@ -75,7 +75,7 @@ public class DsNodeFactory {
         InstanceArtifactData instanceArtifactData = new InstanceArtifactData(instanceDto);
         Artifact.Op<InstanceArtifactData> instanceArtifact = this.entityFactory.createArtifact(instanceArtifactData);
         instanceArtifactMap.put(instanceDto.getId(), instanceArtifact);
-        Node.Op instanceNode = this.entityFactory.createOrderedNode(instanceArtifact);
+        Node.Op instanceNode = this.entityFactory.createNode(instanceArtifact);
 
         Set<String> addedPropertyNames = new HashSet<>();
         for (PropertyDto propertyDto : instanceDto.getPropertyDtos()) {
@@ -112,15 +112,21 @@ public class DsNodeFactory {
                 }
             }
             case SetPropertyDto setPropertyDto -> {
+                Set<Object> addedArtifacts = new HashSet<>();
                 for (ValueDto<?> valueDto : setPropertyDto.getValueDtoSet()) {
                     Node.Op valueNode = this.createValueNode(valueDto);
-                    propertyNode.addChild(valueNode);
+                    if (addedArtifacts.add(valueNode.getArtifact().getData())) {
+                        propertyNode.addChild(valueNode);
+                    }
                 }
             }
             case MapPropertyDto mapPropertyDto -> {
+                Set<Object> addedArtifacts = new HashSet<>();
                 for (Map.Entry<String, ValueDto> entry : mapPropertyDto.getValueDtoMap().entrySet()) {
                     Node.Op mapValueNode = this.createMapValueNode(entry);
-                    propertyNode.addChild(mapValueNode);
+                    if (addedArtifacts.add(mapValueNode.getArtifact().getData())) {
+                        propertyNode.addChild(mapValueNode);
+                    }
                 }
             }
             default -> throw new RuntimeException("Unknown property type: " + propertyDto.getClass().getSimpleName());

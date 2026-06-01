@@ -20,8 +20,25 @@ public class DsDtoFactory {
         Map<String, InstanceDto> uniqueInstances = new LinkedHashMap<>();
         for (Node instanceNode : instanceTypeNode.getChildren()) {
             InstanceDto dto = createInstanceDto(instanceNode);
+
             if (!uniqueInstances.containsKey(dto.getName())) {
                 uniqueInstances.put(dto.getName(), dto);
+            } else {
+                InstanceDto existingDto = uniqueInstances.get(dto.getName());
+                if (dto.getPropertyDtos() != null) {
+                    for (PropertyDto p : dto.getPropertyDtos()) {
+                        boolean exists = false;
+                        for (PropertyDto ep : existingDto.getPropertyDtos()) {
+                            if (ep.getName().equals(p.getName())) {
+                                exists = true;
+                                break;
+                            }
+                        }
+                        if (!exists) {
+                            existingDto.getPropertyDtos().add(p);
+                        }
+                    }
+                }
             }
         }
         return new InstanceTypeDto(data.getId(), data.getName(), new ArrayList<>(uniqueInstances.values()));
@@ -31,7 +48,7 @@ public class DsDtoFactory {
         assert (instanceNode.getArtifact().getData() instanceof InstanceArtifactData);
         InstanceArtifactData data = (InstanceArtifactData) instanceNode.getArtifact().getData();
 
-        Set<PropertyDto> propertyDtos = new HashSet<>();
+        Set<PropertyDto> propertyDtos = new LinkedHashSet<>();
         for (Node propertyNode : instanceNode.getChildren()) {
             try {
                 PropertyDto dto = createPropertyDto(propertyNode, data.getName());

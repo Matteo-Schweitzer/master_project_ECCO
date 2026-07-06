@@ -1,6 +1,6 @@
 package at.jku.isse.ecco.adapter.ds.util;
 
-import at.jku.isse.designspace.core.foundation.Cardinality;
+import at.jku.isse.designspace.commons.Cardinality;
 import at.jku.isse.designspace.variant.dto.*;
 import at.jku.isse.ecco.adapter.ds.artifacts.*;
 import at.jku.isse.ecco.artifact.ArtifactData;
@@ -65,11 +65,11 @@ public class DsDtoFactory {
         PropertyArtifactData data = (PropertyArtifactData) propertyNode.getArtifact().getData();
 
         return switch (data.getCardinality()) {
-            case SINGLE      -> createSinglePropertyDto(propertyNode, data, instanceName);
-            case ORDERED_SET -> null;
-            case LIST        -> createListPropertyDto(propertyNode, data, instanceName);
-            case SET         -> createSetPropertyDto(propertyNode, data, instanceName);
-            case MAP         -> createMapPropertyDto(propertyNode, data, instanceName);
+            case SINGLE        -> createSinglePropertyDto(propertyNode, data, instanceName);
+            case ORDERED_SET   -> null;
+            case LIST          -> createListPropertyDto(propertyNode, data, instanceName);
+            case UNORDERED_SET -> createSetPropertyDto(propertyNode, data, instanceName);
+            case MAP           -> createMapPropertyDto(propertyNode, data, instanceName);
         };
     }
 
@@ -184,7 +184,7 @@ public class DsDtoFactory {
     public static MapPropertyDto createMapPropertyDto(
             Node propertyNode, PropertyArtifactData propertyArtifactData, String instanceName) {
 
-        Map<String, ValueDto> valueDtoMap = new HashMap<>();
+        Map<String, ValueDto<?>> valueDtoMap = new HashMap<>();
         for (Node valueNode : propertyNode.getChildren()) {
             MapValueArtifactData mapData = (MapValueArtifactData) valueNode.getArtifact().getData();
             valueDtoMap.put(mapData.key(), createValueDto(mapData.valueArtifactData()));

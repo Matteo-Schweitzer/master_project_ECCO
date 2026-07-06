@@ -1,6 +1,6 @@
 package at.jku.isse.ecco.adapter.ds.util;
 
-import at.jku.isse.designspace.core.foundation.Cardinality;
+import at.jku.isse.designspace.commons.Cardinality;
 import at.jku.isse.designspace.variant.dto.*;
 import at.jku.isse.ecco.adapter.ds.artifacts.*;
 import at.jku.isse.ecco.artifact.Artifact;
@@ -122,7 +122,7 @@ public class DsNodeFactory {
             }
             case MapPropertyDto mapPropertyDto -> {
                 Set<Object> addedArtifacts = new HashSet<>();
-                for (Map.Entry<String, ValueDto> entry : mapPropertyDto.getValueDtoMap().entrySet()) {
+                for (Map.Entry<String, ValueDto<?>> entry : mapPropertyDto.getValueDtoMap().entrySet()) {
                     Node.Op mapValueNode = this.createMapValueNode(entry);
                     if (addedArtifacts.add(mapValueNode.getArtifact().getData())) {
                         propertyNode.addChild(mapValueNode);
@@ -135,7 +135,7 @@ public class DsNodeFactory {
         return propertyNode;
     }
 
-    public Node.Op createMapValueNode(Map.Entry<String, ValueDto> entry){
+    public Node.Op createMapValueNode(Map.Entry<String, ValueDto<?>> entry){
         ValueArtifactData valueArtifactData = this.createValueArtifactData(entry.getValue());
         MapValueArtifactData mapValueArtifactData = new MapValueArtifactData(entry.getKey(), valueArtifactData);
         Artifact.Op<MapValueArtifactData> mapValueArtifact = this.entityFactory.createArtifact(mapValueArtifactData);

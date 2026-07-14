@@ -99,7 +99,7 @@ public class DsNodeFactory {
 
         switch (propertyDto) {
             case SinglePropertyDto singlePropertyDto -> {
-                ValueDto valueDto = singlePropertyDto.getValueDto();
+                ValueDto<?> valueDto = singlePropertyDto.getValueDto();
                 if (valueDto != null) {
                     Node.Op valueNode = this.createValueNode(valueDto);
                     propertyNode.addChild(valueNode);
@@ -168,7 +168,7 @@ public class DsNodeFactory {
             return new ReferenceValueArtifactData(referenceValueDto);
 
         } else if (valueDto instanceof SimpleValueDto<?> simpleValueDto){
-            return new SimpleValueArtifactData(simpleValueDto);
+            return new SimpleValueArtifactData<>(simpleValueDto);
         } else {
             throw new RuntimeException("Unknown value type: " + valueDto.getClass().getSimpleName());
         }

@@ -73,14 +73,17 @@ public class DSFileWriter implements ArtifactWriter<Set<Node>, Path> {
 			}
 
 			FolderDto folderDto = new FolderDto("root", instanceTypeDtos, new ArrayList<>());
-			Gson gson = new GsonBuilder().create();
+			Gson gson = new GsonBuilder()
+					.serializeNulls()
+					.registerTypeAdapter(PropertyDto.class, new PropertyDtoSerializer())
+					.registerTypeAdapter(ValueDto.class, new ValueDtoSerializer())
+					.create();
 
 			try (FileWriter fw = new FileWriter(outputPath.toFile())) {
 				fw.write(gson.toJson(folderDto));
 			}
 
-			writeSidecarFile(base.resolve(CONFLICTS_FILE_NAME),
-					DsDtoFactory.currentConflicts, gson);
+			writeSidecarFile(base.resolve(CONFLICTS_FILE_NAME), DsDtoFactory.currentConflicts, gson);
 
 		} catch (Throwable t) {
 			System.err.println("CRITICAL ERROR IN DSFileWriter: " + t.getMessage());

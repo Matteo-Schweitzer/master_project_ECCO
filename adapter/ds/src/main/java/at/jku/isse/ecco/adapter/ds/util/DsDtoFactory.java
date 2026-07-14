@@ -1,6 +1,5 @@
 package at.jku.isse.ecco.adapter.ds.util;
 
-import at.jku.isse.designspace.commons.Cardinality;
 import at.jku.isse.designspace.variant.dto.*;
 import at.jku.isse.ecco.adapter.ds.artifacts.*;
 import at.jku.isse.ecco.artifact.ArtifactData;
@@ -79,12 +78,12 @@ public class DsDtoFactory {
             String instanceName) {
 
         List<? extends Node> children = singlePropertyNode.getChildren();
-        ValueDto valueDto = null;
+        ValueDto<?> valueDto = null;
 
 
 
         if (children.size() == 1) {
-            Node child = children.get(0);
+            Node child = children.getFirst();
             valueDto = createValueDto(child.getArtifact() != null ? child.getArtifact().getData() : null);
 
         } else if (children.size() > 1) {
@@ -96,7 +95,7 @@ public class DsDtoFactory {
             Map<String, Object> variantValues = new LinkedHashMap<>();
             for (int i = 0; i < children.size(); i++) {
                 Node childNode = children.get(i);
-                ValueDto childDto = createValueDto(
+                ValueDto<?> childDto = createValueDto(
                         childNode.getArtifact() != null ? childNode.getArtifact().getData() : null);
                 String variantName = getVariantName("Variant " + (i + 1), childNode);
                 variantValues.put(variantName, extractRawValue(childDto));
@@ -106,7 +105,7 @@ public class DsDtoFactory {
             currentConflicts.add(conflict);
 
             valueDto = createValueDto(
-                    children.get(0).getArtifact() != null ? children.get(0).getArtifact().getData() : null);
+                    children.getFirst().getArtifact() != null ? children.getFirst().getArtifact().getData() : null);
         }
 
         return new SinglePropertyDto(propertyArtifactData.getName(), valueDto);
@@ -121,16 +120,16 @@ public class DsDtoFactory {
             PropertyArtifactData propertyArtifactData,
             String instanceName) {
 
-        List<ValueDto> valueDtoList = new LinkedList<>();
+        List<ValueDto<?>> valueDtoList = new LinkedList<>();
         Set<String> involvedVariants = new HashSet<>();
         Map<String, List<Object>> variantToValuesMap = new LinkedHashMap<>();
 
         for (Node valueNode : listPropertyNode.getChildren()) {
-            ValueDto vDto = createValueDto(valueNode.getArtifact().getData());
+            ValueDto<?> vDto = createValueDto(valueNode.getArtifact().getData());
             Object raw = extractRawValue(vDto);
 
             boolean exists = false;
-            for (ValueDto existing : valueDtoList) {
+            for (ValueDto<?> existing : valueDtoList) {
                 if (Objects.equals(extractRawValue(existing), raw)) {
                     exists = true;
                     break;
@@ -173,7 +172,7 @@ public class DsDtoFactory {
     public static SetPropertyDto createSetPropertyDto(
             Node setPropertyNode, PropertyArtifactData propertyArtifactData, String instanceName) {
 
-        Set<ValueDto> valueDtoSet = new HashSet<>();
+        Set<ValueDto<?>> valueDtoSet = new HashSet<>();
         for (Node valueNode : setPropertyNode.getChildren()) {
             valueDtoSet.add(createValueDto(valueNode.getArtifact().getData()));
         }
@@ -197,12 +196,12 @@ public class DsDtoFactory {
     // Value level
     // -----------------------------------------------------------------------
 
-    public static ValueDto createValueDto(ArtifactData artifactData) {
+    public static ValueDto<?> createValueDto(ArtifactData artifactData) {
         if (artifactData == null) return new SimpleValueDto<>("null");
         assert (artifactData instanceof ValueArtifactData);
 
         return switch (artifactData) {
-            case SimpleValueArtifactData    s -> createSimpleValueDto(s);
+            case SimpleValueArtifactData<?>    s -> createSimpleValueDto(s);
             case ReferenceValueArtifactData r -> createReferenceValueDto(r);
             case MapValueArtifactData m ->
                     throw new RuntimeException("MapValueArtifactData in child-node of non-MapProperty-node");
@@ -235,7 +234,7 @@ public class DsDtoFactory {
         return defaultName;
     }
 
-    private static Object extractRawValue(ValueDto dto) {
+    private static Object extractRawValue(ValueDto<?> dto) {
         if (dto instanceof SimpleValueDto)    return ((SimpleValueDto<?>) dto).getValue();
         if (dto instanceof ReferenceValueDto) {
             String name = ((ReferenceValueDto) dto).getInstanceName();

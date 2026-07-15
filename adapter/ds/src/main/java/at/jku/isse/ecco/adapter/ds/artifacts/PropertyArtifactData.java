@@ -1,7 +1,7 @@
 package at.jku.isse.ecco.adapter.ds.artifacts;
 
-import at.jku.isse.designspace.commons.Cardinality;
-import at.jku.isse.designspace.variant.dto.PropertyDto;
+import at.jku.isse.ecco.adapter.ds.dto.Cardinality;
+import at.jku.isse.ecco.adapter.ds.dto.PropertyDto;
 import at.jku.isse.ecco.artifact.ArtifactData;
 import lombok.Getter;
 

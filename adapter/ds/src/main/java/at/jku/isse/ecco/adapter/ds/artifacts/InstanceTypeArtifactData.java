@@ -1,6 +1,6 @@
 package at.jku.isse.ecco.adapter.ds.artifacts;
 
-import at.jku.isse.designspace.variant.dto.InstanceTypeDto;
+import at.jku.isse.ecco.adapter.ds.dto.InstanceTypeDto;
 import at.jku.isse.ecco.artifact.ArtifactData;
 
 import java.util.Objects;

@@ -1,6 +1,7 @@
 package at.jku.isse.ecco.adapter.ds.artifacts;
 
-import at.jku.isse.designspace.variant.dto.ReferenceValueDto;
+
+import at.jku.isse.ecco.adapter.ds.dto.ReferenceValueDto;
 import lombok.Getter;
 
 import java.util.Objects;

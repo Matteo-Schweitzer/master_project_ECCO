@@ -1,8 +1,8 @@
 package at.jku.isse.ecco.adapter.ds.util;
 
-import at.jku.isse.designspace.commons.Cardinality;
-import at.jku.isse.designspace.variant.dto.*;
+
 import at.jku.isse.ecco.adapter.ds.artifacts.*;
+import at.jku.isse.ecco.adapter.ds.dto.*;
 import at.jku.isse.ecco.artifact.Artifact;
 import at.jku.isse.ecco.dao.EntityFactory;
 import at.jku.isse.ecco.tree.Node;

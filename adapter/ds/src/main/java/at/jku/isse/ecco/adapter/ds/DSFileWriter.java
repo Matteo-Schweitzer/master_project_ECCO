@@ -1,6 +1,6 @@
 package at.jku.isse.ecco.adapter.ds;
 
-import at.jku.isse.designspace.variant.dto.*;
+import at.jku.isse.ecco.adapter.ds.dto.*;
 import at.jku.isse.ecco.adapter.ArtifactWriter;
 import at.jku.isse.ecco.adapter.dispatch.PluginArtifactData;
 import at.jku.isse.ecco.adapter.ds.util.DsDtoFactory;
@@ -99,8 +99,6 @@ public class DSFileWriter implements ArtifactWriter<Set<Node>, Path> {
 		if (data != null && !data.isEmpty()) {
 			try (FileWriter fw = new FileWriter(path.toFile())) {
 				fw.write(gson.toJson(data));
-				System.out.println("[DSFileWriter] Wrote " + path.getFileName()
-						+ " (" + data.size() + " entries)");
 			} catch (IOException e) {
 				System.err.println("[DSFileWriter] Failed to write " + path.getFileName()
 						+ ": " + e.getMessage());

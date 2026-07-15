@@ -1,6 +1,6 @@
 package at.jku.isse.ecco.adapter.ds;
 
-import at.jku.isse.designspace.variant.dto.*;
+import at.jku.isse.ecco.adapter.ds.dto.*;
 import at.jku.isse.ecco.adapter.ArtifactReader;
 import at.jku.isse.ecco.adapter.dispatch.PluginArtifactData;
 import at.jku.isse.ecco.adapter.ds.util.DsNodeFactory;

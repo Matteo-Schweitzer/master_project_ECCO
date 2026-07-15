@@ -1,6 +1,6 @@
 package at.jku.isse.ecco.adapter.ds.artifacts;
 
-import at.jku.isse.designspace.variant.dto.InstanceDto;
+import at.jku.isse.ecco.adapter.ds.dto.InstanceDto;
 import at.jku.isse.ecco.artifact.ArtifactData;
 import lombok.Getter;
 
